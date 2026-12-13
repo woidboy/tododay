@@ -1,0 +1,709 @@
+{% from '_icons.html' import icon %}<!DOCTYPE html>
+<html lang="{{ current_lang or 'en' }}"{% if font == 'hanken' %} data-font="hanken"{% endif %}>
+<head>
+    <meta charset="utf-8">
+    <title>{{ t.todos }}</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f5f7f8" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#12161d" media="(prefers-color-scheme: dark)">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Reinschrift">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-180.png') }}">
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+    <link rel="preload" href="{{ url_for('static', filename='fonts/hanken-grotesk-latin.woff2' if font == 'hanken' else 'fonts/inter-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v=app_version) }}">
+    <script type="module" src="{{ url_for('static', filename='js/app.js', v=app_version) }}"></script>
+</head>
+<body>
+    <!-- Edit modal -->
+    <div id="editModal" class="modal">
+        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+            <button type="button" class="icon-btn close" onclick="closeModal()" aria-label="{{ t.cancel }}">{{ icon('x') }}</button>
+            <h2 id="edit-modal-title">{{ t.edit_todo }}</h2>
+            <form id="editForm" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {# The line index can go stale while the list sits open; the
+                   marker identifies the todo regardless of where it moved. #}
+                <input type="hidden" name="marker" id="edit-marker" value="">
+                <div class="form-group">
+                    <label for="edit-title">{{ t.title }}</label>
+                    <input type="text" id="edit-title" name="title" required>
+                </div>
+                <div class="form-group">
+                    <label for="edit-projects">{{ t.project }}</label>
+                    <div class="suggestion-input-wrapper" data-field="projects" data-prefix="+">
+                        <input type="text" id="edit-projects" name="projects">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="edit-contexts">{{ t.context }}</label>
+                    <div class="suggestion-input-wrapper" data-field="contexts" data-prefix="@">
+                        <input type="text" id="edit-contexts" name="contexts">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="edit-note">{{ t.note }}</label>
+                    <textarea id="edit-note" name="note" rows="4"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="edit-due">{{ t.due_date }}</label>
+                    <input type="datetime-local" id="edit-due" name="due">
+                    <div class="quick-dates">
+                        <button type="button" class="chip" onclick="setModalDate(0)">{{ t.today }}</button>
+                        <button type="button" class="chip" onclick="setModalDate(1)">{{ t.tomorrow }}</button>
+                        <button type="button" class="chip" onclick="setModalNextWeekend()">{{ t.next_weekend }}</button>
+                        <button type="button" class="chip" onclick="setModalInOneWeek()">{{ t.in_a_week }}</button>
+                        <button type="button" class="chip" onclick="setModalSometime()">{{ t.sometime }}</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="edit-recurrence">{{ t.recurrence }}</label>
+                    <select id="edit-recurrence" name="recurrence">
+                        <option value="">{{ t.recurrence_none }}</option>
+                        <option value="daily">{{ t.recurrence_daily }}</option>
+                        <option value="weekly">{{ t.recurrence_weekly }}</option>
+                        <option value="monthly">{{ t.recurrence_monthly }}</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="edit-reference">{{ t.reference }}</label>
+                    <input type="text" id="edit-reference" name="reference">
+                </div>
+                <label class="check-row">
+                    <input type="checkbox" id="edit-done" name="done">
+                    <span class="check-label">{{ t.done }}</span>
+                </label>
+
+                <div id="comment-section">
+                    <div class="form-group">
+                        <label for="edit-comment">{{ t.comment }}</label>
+                        <input type="text" id="edit-comment" name="comment">
+                    </div>
+                    <button type="button" class="btn-primary btn-block" onclick="submitWithComment()">{{ t.save }}</button>
+                </div>
+
+                <div class="buttons">
+                    <button type="submit" id="btn-save-main" class="btn-primary">{{ t.save }}</button>
+                    <button type="button" id="btn-close-comment" class="btn-secondary" onclick="showCommentField()">{{ t.close_with_comment }}</button>
+                    <button type="button" id="btn-delete" class="btn-danger push-end" onclick="deleteTodoFromModal()">{{ icon('trash', size=18) }} {{ t.delete }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <header class="app-header">
+        <h1 class="app-date" id="app-date" data-lang="{{ current_lang or 'de' }}">
+            <span class="app-date-day">{{ t.todos }}</span>
+            <span class="app-date-rest"></span>
+        </h1>
+        <script>
+            // Fill in today's date before first paint (localized by the browser).
+            (function () {
+                var el = document.getElementById('app-date');
+                try {
+                    var now = new Date(), lang = el.dataset.lang;
+                    el.children[0].textContent = new Intl.DateTimeFormat(lang, { weekday: 'long' }).format(now);
+                    el.children[1].textContent = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long' }).format(now);
+                } catch (e) { /* keep the app name */ }
+            })();
+        </script>
+        <div class="header-icons">
+            <button type="button" id="toggle-search" class="icon-btn {% if q %}active{% endif %}" onclick="toggleSearch()" title="{{ t.search_placeholder }}" aria-label="{{ t.search_placeholder }}">{{ icon('search') }}</button>
+            <button type="button" id="toggle-select" class="icon-btn" onclick="toggleSelectMode()" title="{{ t.select_mode }}" aria-label="{{ t.select_mode }}">{{ icon('check-square') }}</button>
+            <button type="button" class="icon-btn" onclick="manualReload()" title="{{ t.reload }}" aria-label="{{ t.reload }}">{{ icon('refresh', size=18) }}</button>
+            <button type="button" id="toggle-settings" class="icon-btn" onclick="openSettings()" title="{{ t.settings }}" aria-label="{{ t.settings }}">{{ icon('settings') }}</button>
+        </div>
+    </header>
+
+    <form id="addForm" class="add-line" action="{{ url_for('todo.add', show_done=1 if show_done else 0, sort_mode=sort_mode) }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if view == 'myday' %}<input type="hidden" name="myday" value="1">{% endif %}
+        <label for="add-input" class="visually-hidden">{{ t.new_task }}</label>
+        <input type="text" id="add-input" name="title" placeholder="{{ t.new_task }}" autocomplete="off" required>
+        <button type="button" id="voice-btn" class="icon-btn voice-btn" title="{{ t.voice_input }}" aria-label="{{ t.voice_input }}" style="display: none;">{{ icon('mic') }}</button>
+        {% if not auto_ai_on_add %}
+        <button type="button" id="smart-btn" class="icon-btn smart-btn" onclick="handleSmartAdd(this)" title="Smart Add (AI)" aria-label="Smart Add (AI)">
+            <span class="smart-icon" aria-hidden="true">{{ icon('sparkles') }}</span>
+            <span class="spinner" aria-hidden="true"></span>
+        </button>
+        {% endif %}
+        <button type="submit" class="icon-btn submit-btn" title="{{ t.add }}" aria-label="{{ t.add }}">{{ icon('plus', size=22) }}</button>
+    </form>
+    <p id="add-preview" class="add-preview" aria-live="polite"
+       data-hint="{{ t.add_hint }}" data-recognized="{{ t.recognized }}" data-due="{{ t.due_label }}"
+       data-today="{{ t.today }}" data-sometime="{{ t.sometime }}">{{ t.add_hint }}</p>
+
+    <form id="search-form" action="{{ url_for('main.index') }}" method="get" class="search-line collapsible-form {% if q %}visible{% endif %}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="search-input" class="visually-hidden">{{ t.search_placeholder }}</label>
+        <input type="text" id="search-input" name="q" value="{{ q or '' }}" placeholder="{{ t.search_placeholder }}">
+        <input type="hidden" name="show_done" value="{{ '1' if show_done else '0' }}">
+        <input type="hidden" name="sort_mode" value="{{ sort_mode }}">
+        <input type="hidden" name="auto_ai_on_add" value="{{ '1' if auto_ai_on_add else '0' }}">
+        <button type="submit" class="icon-btn" aria-label="{{ t.search_placeholder }}">{{ icon('search') }}</button>
+        {% if q %}
+            <a href="{{ url_for('main.index', show_done='1' if show_done else '0', sort_mode=sort_mode) }}"
+               class="icon-btn search-clear" aria-label="{{ t.cancel }}">{{ icon('x') }}</a>
+        {% endif %}
+    </form>
+
+    <nav class="view-bar" aria-label="{{ t.filter }}">
+        <div class="view-tabs">
+            <a href="{{ url_for('main.index', view='myday') }}"
+               class="view-tab {% if view == 'myday' %}active{% endif %}"
+               {% if view == 'myday' %}aria-current="page"{% endif %}>{{ t.my_day }}</a>
+            {% for mode, label in [('date', t.schedule), ('topic', t.topics), ('location', t.locations)] %}
+                {% if view == 'myday' %}
+                <a href="{{ url_for('main.index', view='all', sort_mode=mode) }}" class="view-tab">{{ label }}</a>
+                {% else %}
+                <a href="{{ url_for('main.index', show_done=1 if show_done else 0, sort_mode=mode) }}"
+                   class="view-tab filter-link {% if sort_mode == mode %}active{% endif %}" data-filter="sort"
+                   onclick="applyFilter(event, this.href)">{{ label }}</a>
+                {% endif %}
+            {% endfor %}
+        </div>
+        {% set filter_count = todo_filter.active_count if todo_filter else 0 %}
+        <details class="menu filter-menu {% if show_done or filter_count %}has-active{% endif %}" id="filter-menu">
+            <summary class="icon-btn" title="{{ t.filter }}" aria-label="{{ t.filter }}">{{ icon('filter') }}<span class="filter-count" {% if not filter_count %}hidden{% endif %}>{{ filter_count }}</span></summary>
+            <form class="menu-panel filter-panel" id="filter-form" aria-label="{{ t.filter }}">
+                <input type="hidden" name="filter_set" value="1">
+                <div class="form-group">
+                    <label for="filter-due">{{ t.filter_due_label }}</label>
+                    <select id="filter-due" name="filter_due">
+                        {% for key, label in [('any', t.due_any), ('overdue', t.overdue), ('today', t.due_today_range), ('tomorrow', t.due_tomorrow_range), ('week', t.due_week_range), ('month', t.due_month_range), ('undated', t.no_due)] %}
+                        <option value="{{ key }}" {% if todo_filter and todo_filter.due == key %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <label class="check-row is-compact">
+                    <input type="checkbox" id="filter-undated" name="filter_undated" value="1" {% if todo_filter and todo_filter.include_undated %}checked{% endif %} {% if not (todo_filter and todo_filter.is_bounded) %}disabled{% endif %}>
+                    <span class="check-label">{{ t.filter_undated }}</span>
+                </label>
+                {% for field, legend, sigil, none_label, names, selected in [
+                    ('filter_project', t.projects, '+', t.no_project, filter_choices.projects if filter_choices else [], todo_filter.projects if todo_filter else []),
+                    ('filter_context', t.locations, '@', t.no_location, filter_choices.contexts if filter_choices else [], todo_filter.contexts if todo_filter else [])] %}
+                {% set selected_lower = selected|map('lower')|list %}
+                <fieldset class="filter-group">
+                    <legend class="field-label">{{ legend }}</legend>
+                    <div class="filter-options">
+                        {% for name in names %}
+                        <label class="check-row is-compact">
+                            <input type="checkbox" name="{{ field }}" value="{{ name }}" {% if name|lower in selected_lower %}checked{% endif %}>
+                            <span class="check-label">{{ sigil }}{{ name }}</span>
+                        </label>
+                        {% endfor %}
+                        <label class="check-row is-compact">
+                            <input type="checkbox" name="{{ field }}" value="" {% if '' in selected_lower %}checked{% endif %}>
+                            <span class="check-label">{{ none_label }}</span>
+                        </label>
+                    </div>
+                </fieldset>
+                {% endfor %}
+                <label class="check-row is-compact">
+                    <input type="checkbox" id="filter-show-done" name="show_done" value="1" {% if show_done %}checked{% endif %}>
+                    <span class="check-label">{{ t.show_done }}</span>
+                </label>
+                <button type="button" class="btn-secondary btn-block" data-filter-reset>{{ t.filter_reset }}</button>
+            </form>
+        </details>
+    </nav>
+
+    <!-- Bulk action bar (multi-select mode) -->
+    <div id="bulk-action-bar" class="bulk-bar" hidden>
+        <span id="bulk-count" class="bulk-count">0</span>
+        <div class="bulk-actions">
+            <button type="button" data-bulk-action="complete" onclick="bulkComplete(true)" title="{{ t.bulk_complete }}" aria-label="{{ t.bulk_complete }}">{{ icon('check', size=18) }}<span class="bulk-label">{{ t.bulk_complete }}</span></button>
+            <button type="button" data-bulk-action="reopen" onclick="bulkComplete(false)" title="{{ t.bulk_reopen }}" aria-label="{{ t.bulk_reopen }}">{{ icon('square', size=18) }}<span class="bulk-label">{{ t.bulk_reopen }}</span></button>
+            <span class="bulk-separator" aria-hidden="true"></span>
+            <button type="button" data-bulk-action="due-today" onclick="bulkSetDue('today')" title="{{ t.today }}" aria-label="{{ t.today }}">{{ icon('calendar', size=18) }}</button>
+            <button type="button" data-bulk-action="due-tomorrow" onclick="bulkSetDue('tomorrow')" title="{{ t.tomorrow }}" aria-label="{{ t.tomorrow }}">{{ icon('arrow-right', size=18) }}</button>
+            <button type="button" data-bulk-action="due-weekend" onclick="bulkSetDue('weekend')" title="{{ t.next_weekend }}" aria-label="{{ t.next_weekend }}">{{ icon('umbrella', size=18) }}</button>
+            <button type="button" data-bulk-action="due-sometime" onclick="bulkSetDue('sometime')" title="{{ t.sometime }}" aria-label="{{ t.sometime }}">{{ icon('clock', size=18) }}</button>
+            <span class="bulk-separator" aria-hidden="true"></span>
+            <button type="button" data-bulk-action="assign" onclick="openBulkAssign()" title="{{ t.bulk_assign }}" aria-label="{{ t.bulk_assign }}">{{ icon('file-text', size=18) }}<span class="bulk-label">{{ t.bulk_assign }}</span></button>
+            <button type="button" data-bulk-action="delete" class="bulk-danger" onclick="bulkDelete()" title="{{ t.delete }}" aria-label="{{ t.delete }}">{{ icon('trash', size=18) }}</button>
+        </div>
+        <button type="button" class="bulk-cancel icon-btn" onclick="exitSelectMode()" title="{{ t.cancel }}" aria-label="{{ t.cancel }}">{{ icon('x', size=18) }}</button>
+    </div>
+
+    <!-- Bulk assign modal -->
+    <div id="bulkAssignModal" class="modal">
+        <div class="modal-content is-narrow" role="dialog" aria-modal="true" aria-labelledby="bulk-assign-title">
+            <button type="button" class="icon-btn close" onclick="closeBulkAssign()" aria-label="{{ t.cancel }}">{{ icon('x') }}</button>
+            <h2 id="bulk-assign-title">{{ t.bulk_assign_title }}</h2>
+            <div class="form-group">
+                <label for="bulk-assign-project">{{ t.project }}</label>
+                <input type="text" id="bulk-assign-project" autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label for="bulk-assign-context">{{ t.context }}</label>
+                <input type="text" id="bulk-assign-context" autocomplete="off">
+            </div>
+            <div class="buttons">
+                <button type="button" class="btn-primary" onclick="submitBulkAssign()">{{ t.save }}</button>
+                <button type="button" class="btn-secondary" onclick="closeBulkAssign()">{{ t.cancel }}</button>
+            </div>
+        </div>
+    </div>
+
+    <main class="todo-list">
+        {% if q %}
+            {% include '_search_results.html' %}
+        {% elif view == 'myday' %}
+            {% include '_myday_view.html' %}
+        {% else %}
+            {% include '_list_view.html' %}
+        {% endif %}
+    </main>
+
+    <!-- Pull to Refresh Indicator -->
+    <div id="pull-to-refresh" class="pull-to-refresh">
+        <span class="spinner-icon" aria-hidden="true">{{ icon('refresh', size=20) }}</span>
+        <span class="pull-text">{{ t.reload }}</span>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal">
+        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+            <button type="button" class="icon-btn close" onclick="closeSettings()" aria-label="{{ t.cancel }}">{{ icon('x') }}</button>
+            <h2 id="settings-title">{{ t.settings }}</h2>
+            <form id="settingsForm" class="settings-section" method="get" action="{{ url_for('main.index') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="show_done" value="{{ '1' if show_done else '0' }}">
+                <input type="hidden" name="sort_mode" value="{{ sort_mode }}">
+
+                <label class="check-row">
+                    <input type="hidden" name="auto_ai_on_add" value="0">
+                    <input type="checkbox" name="auto_ai_on_add" value="1" {% if auto_ai_on_add %}checked{% endif %}>
+                    <span class="check-label">{{ t.auto_ai_on_add }}</span>
+                </label>
+
+                <label class="check-row">
+                    <input type="hidden" name="skip_delete_confirm" value="0">
+                    <input type="checkbox" name="skip_delete_confirm" value="1" {% if skip_delete_confirm %}checked{% endif %}>
+                    <span class="check-label">{{ t.skip_delete_confirm_label }}</span>
+                    <span class="help">{{ t.skip_delete_confirm_help }}</span>
+                </label>
+
+                <label class="check-row">
+                    <input type="hidden" name="title_autocomplete" value="0">
+                    <input type="checkbox" name="title_autocomplete" value="1" {% if title_autocomplete %}checked{% endif %}>
+                    <span class="check-label">{{ t.title_autocomplete_label }}</span>
+                    <span class="help">{{ t.title_autocomplete_help }}</span>
+                </label>
+
+                <label class="check-row">
+                    <input type="hidden" name="font" value="inter">
+                    <input type="checkbox" name="font" value="hanken" {% if font == 'hanken' %}checked{% endif %}>
+                    <span class="check-label">{{ t.classic_font_label }}</span>
+                    <span class="help">{{ t.classic_font_help }}</span>
+                </label>
+
+                <div class="form-group">
+                    <label for="ai-timeout">{{ t.ai_timeout_label }}</label>
+                    <input type="number" id="ai-timeout" name="ai_timeout_secs" min="5" max="120" step="1" value="{{ ai_timeout_secs }}">
+                    <p class="help">{{ t.ai_timeout_help }}</p>
+                </div>
+
+                <button type="submit" class="btn-primary btn-block">{{ t.save }}</button>
+            </form>
+            {% if config.PUSH_ENABLED %}
+            <div class="settings-section" id="push-settings">
+                <label class="check-row">
+                    <input type="checkbox" id="push-toggle">
+                    <span class="check-label">{{ t.push_label }}</span>
+                    <span class="help">{{ t.push_help }}</span>
+                </label>
+                <p id="push-status" class="help" hidden></p>
+                <button type="button" id="push-test" class="btn-secondary" hidden>{{ t.push_test }}</button>
+            </div>
+            {% endif %}
+            {% if caldav_enabled %}
+            <div class="settings-section">
+                <h3>{{ t.caldav_heading }}</h3>
+                <p class="app-info">{{ caldav_help_text }}</p>
+            </div>
+            {% endif %}
+            <div class="settings-section">
+                <div class="form-group">
+                    <span class="field-label">{{ t.language }}</span>
+                    <div class="lang-selector">
+                        {% for code, name in [('de', 'Deutsch'), ('en', 'English'), ('es', 'Español'), ('fr', 'Français'), ('sv', 'Svenska'), ('ja', '日本語')] %}
+                        <a href="{{ url_for('main.set_language', lang=code) }}" lang="{{ code }}" class="chip lang-link {% if current_lang == code %}active{% endif %}" {% if current_lang == code %}aria-current="true"{% endif %}>{{ name }}</a>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% if ai_debug_enabled %}
+                <button type="button" class="btn-secondary" onclick="openAiDebug()">{{ t.ai_debug }}</button>
+                {% endif %}
+            </div>
+            <div class="settings-section">
+                <p class="app-info"><strong>Reinschrift</strong> {{ app_version }}. {{ t.developer }}: Dr. Daniel Dumke. <a href="https://github.com/danst0/ReinschriftTodo" target="_blank" rel="noopener">{{ t.website }}</a>, GPL-3.0-or-later.</p>
+                <p class="app-info">{{ t.send_feedback }}: <a href="{{ feedback_github_url }}" target="_blank" rel="noopener">GitHub</a> · <a href="{{ feedback_mailto_url }}">{{ t.email }}</a> ({{ feedback_email }})</p>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <span>Reinschrift {{ app_version }}</span>
+        <a href="{{ url_for('auth.logout') }}">{{ t.logout }}</a>
+    </footer>
+
+    <!-- Keyboard shortcuts -->
+    <div id="cheatsheetModal" class="modal">
+        <div class="modal-content is-narrow" role="dialog" aria-modal="true" aria-labelledby="cheatsheet-title">
+            <button type="button" class="icon-btn close" onclick="closeCheatsheet()" aria-label="{{ t.cancel }}">{{ icon('x') }}</button>
+            <h2 id="cheatsheet-title">{{ t.cheatsheet }}</h2>
+            <dl class="shortcut-list">
+                <dt><kbd>?</kbd></dt><dd>{{ t.key_help }}</dd>
+                <dt><kbd>n</kbd></dt><dd>{{ t.key_new }}</dd>
+                <dt><kbd>f</kbd> <kbd>/</kbd></dt><dd>{{ t.key_search }}</dd>
+                <dt><kbd>j</kbd> <kbd>k</kbd> <kbd>↓</kbd> <kbd>↑</kbd></dt><dd>{{ t.key_nav }}</dd>
+                <dt><kbd>Space</kbd></dt><dd>{{ t.key_toggle }}</dd>
+                <dt><kbd>Enter</kbd></dt><dd>{{ t.key_edit }}</dd>
+                <dt><kbd>t</kbd></dt><dd>{{ t.key_today }}</dd>
+                <dt><kbd>+</kbd></dt><dd>{{ t.key_tomorrow }}</dd>
+                <dt><kbd>w</kbd></dt><dd>{{ t.key_weekend }}</dd>
+                <dt><kbd>s</kbd></dt><dd>{{ t.key_sometime }}</dd>
+            </dl>
+        </div>
+    </div>
+
+    {% if ai_debug_enabled %}
+    <!-- AI Debug Modal -->
+    <div id="aiDebugModal" class="modal">
+        <div class="modal-content is-wide" role="dialog" aria-modal="true">
+            <button type="button" class="icon-btn close" onclick="closeAiDebug()" aria-label="{{ t.cancel }}">{{ icon('x') }}</button>
+            <h2>{{ t.ai_debug_title }}</h2>
+
+            <div class="form-group">
+                <label for="ai-debug-input">{{ t.ai_debug_test_input }}</label>
+                <input type="text" id="ai-debug-input" placeholder="{{ t.new_task }}">
+            </div>
+
+            <button type="button" id="ai-debug-run-btn" class="btn-primary btn-block" onclick="runAiDebug()">
+                <span class="btn-text">{{ t.ai_debug_run }}</span>
+                <span class="btn-spinner" style="display: none;">...</span>
+            </button>
+
+            <div id="ai-debug-results" style="display: none; margin-top: 20px;">
+                <!-- Timing & Model Info -->
+                <div class="ai-debug-info-bar">
+                    <div><strong>{{ t.ai_debug_timing }}:</strong> <span id="ai-debug-timing">-</span></div>
+                    <div><strong>{{ t.ai_debug_model }}:</strong> <span id="ai-debug-model">-</span></div>
+                    <div><strong>{{ t.ai_debug_rejected }}:</strong> <span id="ai-debug-rejected">-</span></div>
+                    <div><strong>{{ t.ai_debug_confidence }}:</strong> <span id="ai-debug-confidence">-</span></div>
+                </div>
+
+                <!-- Error (if any) -->
+                <div id="ai-debug-error-section" class="ai-debug-error">
+                    <strong>{{ t.ai_debug_error }}:</strong> <span id="ai-debug-error"></span>
+                </div>
+
+                <!-- Endpoint -->
+                <details class="ai-debug-details">
+                    <summary>{{ t.ai_debug_endpoint }}</summary>
+                    <pre id="ai-debug-endpoint" class="ai-debug-pre">-</pre>
+                </details>
+
+                <!-- System Prompt -->
+                <details class="ai-debug-details">
+                    <summary>{{ t.ai_debug_system_prompt }}</summary>
+                    <pre id="ai-debug-system-prompt" class="ai-debug-pre is-scroll">-</pre>
+                </details>
+
+                <!-- User Input -->
+                <details class="ai-debug-details">
+                    <summary>{{ t.ai_debug_user_input }}</summary>
+                    <pre id="ai-debug-user-input" class="ai-debug-pre">-</pre>
+                </details>
+
+                <!-- Raw Response -->
+                <details class="ai-debug-details">
+                    <summary>{{ t.ai_debug_raw_response }}</summary>
+                    <pre id="ai-debug-raw-response" class="ai-debug-pre is-scroll">-</pre>
+                </details>
+
+                <!-- Parsed Result -->
+                <details open class="ai-debug-details">
+                    <summary>{{ t.ai_debug_parsed_result }}</summary>
+                    <pre id="ai-debug-parsed-result" class="ai-debug-pre ai-debug-success">-</pre>
+                </details>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <script>
+        // ==========================================================================
+        // Configuration from template
+        // ==========================================================================
+
+        const appConfig = {
+            csrfToken: {{ csrf_token() | tojson }},
+            smartAddUrl: {{ url_for('api.api_parse_nlp') | tojson }},
+            aiTimeoutMs: {{ ai_timeout_ms }},
+            autoAiOnAdd: {{ 'true' if auto_ai_on_add else 'false' }},
+            skipDeleteConfirm: {{ 'true' if skip_delete_confirm else 'false' }},
+            titleAutocomplete: {{ 'true' if title_autocomplete else 'false' }},
+            semanticEnabled: {{ 'true' if config.SEMANTIC_ENABLED else 'false' }},
+            currentView: {{ view | tojson }},
+            language: {{ current_lang | tojson }},
+            translations: {
+                aiTimeoutNotice: {{ t.ai_timeout_notice | tojson }},
+                aiParseFailed: {{ t.ai_parse_failed | tojson }},
+                actionConflict: {{ t.action_conflict | tojson }},
+                actionFailed: {{ t.action_failed | tojson }},
+                actionUnauthorized: {{ t.action_unauthorized | tojson }},
+                deleteConfirm: {{ t.delete_confirm | tojson }},
+                share: {{ t.share | tojson }},
+                shareHint: {{ t.share_hint | tojson }},
+                shareHintContext: {{ t.share_hint_context | tojson }},
+                shareError: {{ t.share_error | tojson }},
+                shareCopy: {{ t.share_copy | tojson }},
+                shareCopied: {{ t.share_copied | tojson }},
+                shareRevoke: {{ t.share_revoke | tojson }},
+                shareRevokeConfirm: {{ t.share_revoke_confirm | tojson }},
+                shareCreate: {{ t.share_create | tojson }},
+                shareValidity: {{ t.share_validity | tojson }},
+                shareValidity7: {{ t.share_validity_7 | tojson }},
+                shareValidity30: {{ t.share_validity_30 | tojson }},
+                shareValidity90: {{ t.share_validity_90 | tojson }},
+                shareValidityForever: {{ t.share_validity_forever | tojson }},
+                shareValidUntil: {{ t.share_valid_until | tojson }},
+                shareValidForever: {{ t.share_valid_forever | tojson }},
+                close: {{ t.cancel | tojson }},
+                selectedCount: {{ t.selected_count | tojson }},
+                bulkComplete: {{ t.bulk_complete | tojson }},
+                bulkReopen: {{ t.bulk_reopen | tojson }},
+                bulkSetDue: {{ t.bulk_set_due | tojson }},
+                bulkAssign: {{ t.bulk_assign | tojson }},
+                bulkDelete: {{ t.delete | tojson }},
+                bulkDeleteConfirm: {{ t.bulk_delete_confirm | tojson }},
+                duplicate: {{ t.duplicate | tojson }},
+                semanticSection: {{ t.semantic_section | tojson }},
+                duplicateWarning: {{ t.duplicate_warning | tojson }},
+                pushUnsupported: {{ t.push_unsupported | tojson }},
+                pushIosHint: {{ t.push_ios_hint | tojson }},
+                pushDenied: {{ t.push_denied | tojson }},
+                pushError: {{ t.push_error | tojson }},
+                pushTestSent: {{ t.push_test_sent | tojson }}
+            }
+        };
+
+        // Initialize app when DOM is ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => {
+                window.ReinschriftApp.init(appConfig);
+                initSuggestions();
+            });
+        } else {
+            window.ReinschriftApp.init(appConfig);
+            initSuggestions();
+        }
+
+        // ==========================================================================
+        // Suggestion Dropdowns for Project/Context Fields
+        // ==========================================================================
+
+        let cachedSuggestions = null;
+
+        async function fetchSuggestions() {
+            if (cachedSuggestions) return cachedSuggestions;
+            try {
+                const res = await fetch('/api/suggestions', {
+                    headers: { 'X-CSRFToken': appConfig.csrfToken }
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                cachedSuggestions = await res.json();
+                return cachedSuggestions;
+            } catch (err) {
+                console.error('Failed to fetch suggestions:', err);
+                return { projects: [], contexts: [] };
+            }
+        }
+
+        function createSuggestionDropdown(input, suggestions, prefix) {
+            const wrapper = input.closest('.suggestion-input-wrapper');
+            if (!wrapper || suggestions.length === 0) return;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'suggestion-btn';
+            btn.innerHTML = '&#9662;';
+            btn.title = '{{ t.show_suggestions if t.show_suggestions else "Show suggestions" }}';
+
+            const dropdown = document.createElement('div');
+            dropdown.className = 'suggestion-dropdown';
+
+            suggestions.forEach(suggestion => {
+                const item = document.createElement('div');
+                item.className = 'suggestion-item';
+                item.textContent = `${prefix}${suggestion}`;
+                item.addEventListener('click', () => {
+                    appendSuggestion(input, suggestion, prefix);
+                    dropdown.classList.remove('visible');
+                });
+                dropdown.appendChild(item);
+            });
+
+            wrapper.appendChild(btn);
+            wrapper.appendChild(dropdown);
+
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropdown.classList.toggle('visible');
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!wrapper.contains(e.target)) {
+                    dropdown.classList.remove('visible');
+                }
+            });
+        }
+
+        function appendSuggestion(input, suggestion, prefix) {
+            const value = input.value.trim();
+            const fullTag = `${prefix}${suggestion}`;
+            const existingTags = value.split(/\s+/).filter(t => t);
+            const isDuplicate = existingTags.some(
+                tag => tag.toLowerCase() === fullTag.toLowerCase()
+            );
+            if (isDuplicate) return;
+
+            input.value = value ? value + ' ' + fullTag : fullTag;
+            input.focus();
+        }
+
+        async function initSuggestions() {
+            const wrappers = document.querySelectorAll('.suggestion-input-wrapper');
+            if (wrappers.length === 0) return;
+
+            const data = await fetchSuggestions();
+
+            wrappers.forEach(wrapper => {
+                const input = wrapper.querySelector('input');
+                const field = wrapper.dataset.field;
+                const prefix = wrapper.dataset.prefix;
+                if (!input || !field || !prefix) return;
+
+                const suggestions = data[field] || [];
+                createSuggestionDropdown(input, suggestions, prefix);
+            });
+        }
+
+
+        {% if ai_debug_enabled %}
+        // ==========================================================================
+        // AI Debug Panel (template-conditional)
+        // ==========================================================================
+
+        const aiDebugUrl = '/api/parse-debug';
+        const csrfToken = appConfig.csrfToken;
+
+        function openAiDebug() {
+            const settingsModal = document.getElementById('settingsModal');
+            if (settingsModal) settingsModal.style.display = 'none';
+            const modal = document.getElementById('aiDebugModal');
+            if (modal) {
+                modal.style.display = 'block';
+                document.getElementById('ai-debug-input').focus();
+            }
+        }
+
+        function closeAiDebug() {
+            const modal = document.getElementById('aiDebugModal');
+            if (modal) {
+                modal.style.display = 'none';
+            }
+        }
+
+        async function runAiDebug() {
+            const input = document.getElementById('ai-debug-input');
+            const text = input ? input.value.trim() : '';
+            if (!text) return;
+
+            const btn = document.getElementById('ai-debug-run-btn');
+            const btnText = btn.querySelector('.btn-text');
+            const btnSpinner = btn.querySelector('.btn-spinner');
+
+            btn.disabled = true;
+            btnText.style.display = 'none';
+            btnSpinner.style.display = 'inline';
+
+            try {
+                const res = await fetch(aiDebugUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken
+                    },
+                    body: JSON.stringify({ text })
+                });
+
+                const data = await res.json();
+
+                if (res.status === 403) {
+                    alert(data.error || 'Debug mode not enabled');
+                    return;
+                }
+
+                document.getElementById('ai-debug-results').style.display = 'block';
+                document.getElementById('ai-debug-timing').textContent = data.timing_ms ? `${data.timing_ms} {{ t.ai_debug_ms }}` : '-';
+                document.getElementById('ai-debug-model').textContent = data.model || '-';
+                const rejectedEl = document.getElementById('ai-debug-rejected');
+                rejectedEl.textContent = data.rejected ? 'Yes' : 'No';
+                rejectedEl.className = data.rejected ? 'ai-debug-status-rejected' : 'ai-debug-status-ok';
+                document.getElementById('ai-debug-confidence').textContent = data.confidence !== null ? data.confidence.toFixed(2) : '-';
+
+                const errorSection = document.getElementById('ai-debug-error-section');
+                if (data.error) {
+                    errorSection.style.display = 'block';
+                    document.getElementById('ai-debug-error').textContent = data.error;
+                } else {
+                    errorSection.style.display = 'none';
+                }
+
+                document.getElementById('ai-debug-endpoint').textContent = data.endpoint || '-';
+                document.getElementById('ai-debug-system-prompt').textContent = data.system_prompt || '-';
+                document.getElementById('ai-debug-user-input').textContent = data.user_input || '-';
+                document.getElementById('ai-debug-raw-response').textContent = data.raw_response || '-';
+
+                const parsedEl = document.getElementById('ai-debug-parsed-result');
+                parsedEl.classList.remove('ai-debug-success', 'ai-debug-rejected', 'ai-debug-empty');
+                if (data.parsed_result) {
+                    parsedEl.textContent = JSON.stringify(data.parsed_result, null, 2);
+                    parsedEl.classList.add('ai-debug-success');
+                } else {
+                    parsedEl.textContent = data.rejected ? '(Rejected as non-actionable)' : '(No result)';
+                    parsedEl.classList.add(data.rejected ? 'ai-debug-rejected' : 'ai-debug-empty');
+                }
+
+            } catch (err) {
+                console.error('AI Debug error:', err);
+                alert('Error running AI debug: ' + (err.message || err));
+            } finally {
+                btn.disabled = false;
+                btnText.style.display = 'inline';
+                btnSpinner.style.display = 'none';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const debugInput = document.getElementById('ai-debug-input');
+            if (debugInput) {
+                debugInput.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        runAiDebug();
+                    }
+                });
+            }
+        });
+        {% endif %}
+    </script>
+</body>
+</html>

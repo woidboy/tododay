@@ -1,0 +1,166 @@
+# es translation of the Reinschrift GNOME Shell extension.
+# Copyright (C) YEAR Daniel Dumke
+# This file is distributed under the same license as the reinschrift-shell package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: reinschrift-shell\n"
+"Report-Msgid-Bugs-To: https://github.com/danst0/ReinschriftTodo/issues\n"
+"POT-Creation-Date: 2026-09-29 16:08+0200\n"
+"PO-Revision-Date: 2026-09-26 22:15+0200\n"
+"Last-Translator: Daniel Dumke\n"
+"Language-Team: es\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: extension.js:61 extension.js:276
+msgid "Someday"
+msgstr "Algún momento"
+
+#: extension.js:71
+msgid "{n} day overdue"
+msgid_plural "{n} days overdue"
+msgstr[0] "{n} día de retraso"
+msgstr[1] "{n} días de retraso"
+
+#: extension.js:74
+msgid "Yesterday"
+msgstr "Ayer"
+
+#: extension.js:76
+msgid "Today"
+msgstr "Hoy"
+
+#: extension.js:78 extension.js:273
+msgid "Tomorrow"
+msgstr "Mañana"
+
+#: extension.js:83
+#, no-javascript-format
+msgid "%b %-d"
+msgstr "%-d %b"
+
+#: extension.js:274
+msgid "Weekend"
+msgstr "Fin de semana"
+
+#: extension.js:275
+msgid "Next Week"
+msgstr "Próxima semana"
+
+#: extension.js:281
+msgid "Remove from My Day"
+msgstr "Quitar de Mi día"
+
+#: extension.js:317
+msgid "%B %-d"
+msgstr "%-d de %B"
+
+#: extension.js:327
+msgid "My Day"
+msgstr "Mi día"
+
+#: extension.js:333
+msgid "{done} of {total} done"
+msgstr "{done} de {total} completadas"
+
+#: extension.js:387
+msgid "Add a task"
+msgstr "Añadir una tarea"
+
+#: extension.js:425
+msgid "Completed"
+msgstr "Completadas"
+
+#: extension.js:812
+msgid "Open Reinschrift"
+msgstr "Abrir Reinschrift"
+
+#: extension.js:825
+msgid "Create one in the Reinschrift app."
+msgstr "Crea uno en la aplicación Reinschrift."
+
+#: extension.js:827
+msgid "Expected at {path}"
+msgstr "Se esperaba en {path}"
+
+#: extension.js:829
+msgid "No to-do file found"
+msgstr "No se encontró ningún archivo de tareas"
+
+#: extension.js:830
+msgid "Choose To-do File…"
+msgstr "Elegir archivo de tareas…"
+
+#: extension.js:860
+msgid "Nothing planned for today"
+msgstr "No hay nada planeado para hoy"
+
+#: extension.js:861
+msgid "Add a task above or plan some in Reinschrift."
+msgstr "Añade una tarea arriba o planifica algunas en Reinschrift."
+
+#: extension.js:861
+msgid "Add a task above."
+msgstr "Añade una tarea arriba."
+
+#: extension.js:883
+msgid "All done for today"
+msgstr "Todo hecho por hoy"
+
+#: extension.js:939
+msgid "Could not read the to-do file"
+msgstr "No se pudo leer el archivo de tareas"
+
+#: extension.js:958
+msgid "Could not save"
+msgstr "No se pudo guardar"
+
+#: prefs.js:19
+msgid "To-do File"
+msgstr "Archivo de tareas"
+
+#: prefs.js:20
+msgid ""
+"Without a choice, the extension uses the file set in the Reinschrift app."
+msgstr ""
+"Si no eliges ninguno, la extensión usa el archivo configurado en la "
+"aplicación Reinschrift."
+
+#: prefs.js:25
+msgid "Markdown File"
+msgstr "Archivo Markdown"
+
+#: prefs.js:32
+msgid "Use the Reinschrift App’s File"
+msgstr "Usar el archivo de la aplicación Reinschrift"
+
+#: prefs.js:40
+msgid "Choose…"
+msgstr "Elegir…"
+
+#: prefs.js:56
+msgid "Automatic"
+msgstr "Automático"
+
+#: prefs.js:62
+msgid "Automatic: {path}"
+msgstr "Automático: {path}"
+
+#: prefs.js:75
+msgid "Markdown Files"
+msgstr "Archivos Markdown"
+
+#: prefs.js:78
+msgid "All Files"
+msgstr "Todos los archivos"
+
+#: prefs.js:85
+msgid "Choose To-do File"
+msgstr "Elegir archivo de tareas"
+
+#, no-javascript-format

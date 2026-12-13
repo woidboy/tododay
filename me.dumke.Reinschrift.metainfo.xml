@@ -1,0 +1,1735 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>me.dumke.Reinschrift</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Reinschrift</name>
+  <summary>Manage your todos in Markdown</summary>
+  <summary xml:lang="de">Aufgaben in Markdown verwalten</summary>
+  <summary xml:lang="es">Gestiona tus tareas en Markdown</summary>
+  <summary xml:lang="fr">Gérez vos tâches en Markdown</summary>
+  <summary xml:lang="ja">Markdown でタスクを管理</summary>
+  <summary xml:lang="sv">Hantera dina uppgifter i Markdown</summary>
+  <description>
+    <p>
+      Reinschrift combines a native GNOME interface with the simplicity of plain text.
+      Your tasks remain a normal Markdown file – easy to back up, versionable via Git,
+      and editable on any device with your favorite editor.
+    </p>
+    <p xml:lang="de">
+      Reinschrift verbindet eine native GNOME-Oberfläche mit der Einfachheit von Klartext. Deine Aufgaben bleiben eine normale Markdown-Datei – leicht zu sichern, mit Git versionierbar und auf jedem Gerät mit deinem Lieblingseditor bearbeitbar.
+    </p>
+    <p xml:lang="es">
+      Reinschrift combina una interfaz nativa de GNOME con la sencillez del texto plano. Tus tareas siguen siendo un archivo Markdown normal: fácil de respaldar, versionable con Git y editable en cualquier dispositivo con tu editor favorito.
+    </p>
+    <p xml:lang="fr">
+      Reinschrift associe une interface GNOME native à la simplicité du texte brut. Vos tâches restent un fichier Markdown ordinaire – facile à sauvegarder, versionnable avec Git et modifiable sur n'importe quel appareil avec votre éditeur préféré.
+    </p>
+    <p xml:lang="ja">
+      Reinschrift は、ネイティブな GNOME インターフェースとプレーンテキストのシンプルさを組み合わせます。タスクは普通の Markdown ファイルのまま。バックアップが簡単で、Git でバージョン管理でき、どのデバイスでもお気に入りのエディターで編集できます。
+    </p>
+    <p xml:lang="sv">
+      Reinschrift förenar ett inbyggt GNOME-gränssnitt med enkelheten hos ren text. Dina uppgifter förblir en vanlig Markdown-fil – lätt att säkerhetskopiera, versionshanterbar med Git och redigerbar på alla enheter i din favoritredigerare.
+    </p>
+    <p>
+      The app syncs the file via Nextcloud/WebDAV, reads changes live, writes directly back,
+      and thus makes classic to-do lists in plain text suitable for everyday use – without
+      proprietary silos. The format remains open, portable, and transparent.
+    </p>
+    <p xml:lang="de">
+      Die App synchronisiert die Datei über Nextcloud/WebDAV, liest Änderungen live ein, schreibt direkt zurück und macht klassische Todo-Listen im Klartext damit alltagstauglich – ohne proprietäre Silos. Das Format bleibt offen, portabel und transparent.
+    </p>
+    <p xml:lang="es">
+      La app sincroniza el archivo mediante Nextcloud/WebDAV, lee los cambios al instante, escribe directamente en él y hace así que las listas de tareas clásicas en texto plano sean aptas para el día a día, sin silos propietarios. El formato sigue siendo abierto, portable y transparente.
+    </p>
+    <p xml:lang="fr">
+      L'application synchronise le fichier via Nextcloud/WebDAV, lit les modifications en direct, écrit directement dedans et rend ainsi les listes de tâches classiques en texte brut utilisables au quotidien – sans silos propriétaires. Le format reste ouvert, portable et transparent.
+    </p>
+    <p xml:lang="ja">
+      ファイルは Nextcloud/WebDAV で同期され、変更はすぐに読み込まれ、直接書き戻されます。これにより、昔ながらのテキストの ToDo リストを、独自形式に縛られることなく日常で使えるものにします。形式はオープンで、持ち運びやすく、透明なままです。
+    </p>
+    <p xml:lang="sv">
+      Appen synkar filen via Nextcloud/WebDAV, läser in ändringar direkt, skriver tillbaka direkt och gör på så sätt klassiska att göra-listor i ren text användbara i vardagen – utan proprietära silor. Formatet förblir öppet, portabelt och transparent.
+    </p>
+  </description>
+  <launchable type="desktop-id">me.dumke.Reinschrift.desktop</launchable>
+  <branding>
+    <color type="primary" scheme_preference="light">#99c1f1</color>
+    <color type="primary" scheme_preference="dark">#1a5fb4</color>
+  </branding>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Tasks grouped by project, with contexts, due dates and quick add</caption>
+      <caption xml:lang="de">Aufgaben nach Projekt gruppiert, mit Kontexten, Fälligkeiten und Schnelleingabe</caption>
+      <caption xml:lang="es">Tareas agrupadas por proyecto, con contextos, fechas de vencimiento y entrada rápida</caption>
+      <caption xml:lang="fr">Tâches regroupées par projet, avec contextes, échéances et ajout rapide</caption>
+      <caption xml:lang="ja">プロジェクトごとにまとめたタスク。コンテキスト、期限、クイック追加付き</caption>
+      <caption xml:lang="sv">Uppgifter grupperade efter projekt, med kontexter, förfallodatum och snabbinmatning</caption>
+      <image>https://raw.githubusercontent.com/danst0/ReinschriftTodo/main/screenshots/main_app_en.png</image>
+      <image xml:lang="de">https://raw.githubusercontent.com/danst0/ReinschriftTodo/main/screenshots/main_app_de.png</image>
+      <image xml:lang="es">https://raw.githubusercontent.com/danst0/ReinschriftTodo/main/screenshots/main_app_es.png</image>
+      <image xml:lang="fr">https://raw.githubusercontent.com/danst0/ReinschriftTodo/main/screenshots/main_app_fr.png</image>
+      <image xml:lang="ja">https://raw.githubusercontent.com/danst0/ReinschriftTodo/main/screenshots/main_app_ja.png</image>
+      <image xml:lang="sv">https://raw.githubusercontent.com/danst0/ReinschriftTodo/main/screenshots/main_app_sv.png</image>
+    </screenshot>
+  </screenshots>
+  <url type="homepage">https://reinschrift.dumke.me</url>
+  <url type="vcs-browser">https://github.com/danst0/ReinschriftTodo</url>
+  <url type="bugtracker">https://github.com/danst0/ReinschriftTodo/issues</url>
+  <url type="contribute">https://github.com/danst0/ReinschriftTodo</url>
+  <developer id="me.dumke">
+    <name>Dr. Daniel Dumke</name>
+  </developer>
+  <keywords>
+    <keyword>todo</keyword>
+    <keyword>task</keyword>
+    <keyword>tasks</keyword>
+    <keyword>markdown</keyword>
+    <keyword>todo.txt</keyword>
+    <keyword>GTD</keyword>
+    <keyword>checklist</keyword>
+    <keyword>plain text</keyword>
+    <keyword>Nextcloud</keyword>
+    <keyword>WebDAV</keyword>
+    <keyword xml:lang="de">Aufgaben</keyword>
+    <keyword xml:lang="de">Aufgabenliste</keyword>
+    <keyword xml:lang="de">Klartext</keyword>
+    <keyword xml:lang="es">tareas</keyword>
+    <keyword xml:lang="es">lista de tareas</keyword>
+    <keyword xml:lang="es">texto plano</keyword>
+    <keyword xml:lang="fr">tâches</keyword>
+    <keyword xml:lang="fr">liste de tâches</keyword>
+    <keyword xml:lang="fr">texte brut</keyword>
+    <keyword xml:lang="ja">タスク</keyword>
+    <keyword xml:lang="ja">ToDo リスト</keyword>
+    <keyword xml:lang="ja">プレーンテキスト</keyword>
+    <keyword xml:lang="sv">uppgifter</keyword>
+    <keyword xml:lang="sv">att göra-lista</keyword>
+    <keyword xml:lang="sv">ren text</keyword>
+  </keywords>
+  <recommends>
+    <display_length compare="ge">360</display_length>
+  </recommends>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+  <provides>
+    <binary>reinschrift</binary>
+  </provides>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="1.2.4-dev.8" date="2026-12-13" type="development">
+      <description>
+        <ul>
+          <li>Fixed (web app, CalDAV): when a due date changed outside iOS Reminders, the phone kept showing the old date because the reminder alarm set on the phone was sent back unchanged; a fixed-time alarm now moves along with the due date</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.2.4-dev.7" date="2026-12-05" type="development">
+      <description>
+        <ul>
+          <li>Fixed: adding a to-do that starts with a +project or @place to My Day (or giving it a due date) put the token in front of the title, which then showed as "myday:…"; such lines now display their real title again</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.2.4-dev.6" date="2026-12-05" type="development">
+      <description>
+        <ul>
+          <li>Search: completed to-dos are listed at the very bottom, below open hits in project, place or note</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.2.4-dev.5" date="2026-12-05" type="development">
+      <description>
+        <ul>
+          <li>Flatpak: vendored crates updated for the OpenSSL fix</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.2.4-dev.4" date="2026-12-05" type="development">
+      <description>
+        <ul>
+          <li>Desktop: the star shows whether a to-do is in My Day (filled) or not (outline)</li>
+          <li>Builds against OpenSSL 4</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.2.4-dev.3" date="2026-11-17" type="development">
+      <description>
+        <ul>
+          <li>Web: visual calendar date picker for due date and time</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.2.4-dev.2" date="2026-10-31" type="development">
+      <description>
+        <ul>
+          <li>iOS Reminders: a location reminder no longer sets the task's place; it is only kept</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.2.4-dev.1" date="2026-10-31" type="development">
+      <description>
+        <ul>
+          <li>iOS Reminders (CalDAV): projects appear as #hashtags after the title; typing #tag or +tag adds a project, deleting a tag removes it</li>
+          <li>iOS Reminders: reminders set on the iPhone, at a time or at a location, are kept instead of disappearing on the next sync; a location reminder sets the task's place, and recurring tasks pass location reminders on to the next occurrence</li>
+          <li>Completing a recurring task keeps multi-word projects and places quoted in the next occurrence</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.2.3" date="2026-10-31">
+      <description>
+        <ul>
+          <li>Search also finds tasks by project, place and note: "+sec" or "@comp" search the project or place, and text found only in a project, place or note is listed below the title matches</li>
+          <li>A second press on "Tomorrow" or "Next weekend" moves the task one stage further — the day after tomorrow or the weekend after next — and a third press hops back; works for a whole selection and in the GNOME Shell extension too</li>
+          <li>The edit dialog offers the quick dates Today, Tomorrow, Next weekend, In a week and Sometime; the task menu gained "In a week", and the "l" shortcut takes the task off My Day like the other postpone actions</li>
+          <li>Postponing a task to a later day takes it off My Day, in every app</li>
+          <li>Send feedback from the app: main menu, About page, web app settings and "reinschrift feedback" open a GitHub issue or an email, prefilled with version and system details</li>
+          <li>Command line: --database again opens a different task file for a single call, without changing the saved settings</li>
+          <li>Web app: optional CalDAV server for iOS Reminders — all tasks in one list "Reinschrift" with projects and places after the title; edits, completion (including the next occurrence of a recurring task) and new tasks sync both ways</li>
+          <li>Web app: Inter for text and Inter Tight for headings, with a setting to switch back to Hanken Grotesk</li>
+          <li>GNOME Shell extension: support for GNOME 51 (GNOME 47 is no longer supported), uses the system font, postpone buttons are visible again, and clicking anywhere on the add line focuses it</li>
+          <li>Setup instructions for every app — desktop, Shell extension, command line, web app and iOS Reminders — in the README</li>
+          <li>Built on the GNOME 51 platform</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.2.1" date="2026-10-09">
+      <description>
+        <ul>
+          <li>The task list no longer flickers or jumps when it updates — e.g. adding tasks to My Day from far down the list keeps the top visible row exactly where it was</li>
+          <li>In the edit dialog, the note field grows with the window and the buttons stay at the bottom</li>
+          <li>GNOME Shell extension: the menu now follows the web app's design — today's date as the header, a yellow highlighter on tasks due today, and +project and @place shown as colored tokens</li>
+          <li>Web: adding a task whose reminder time already passed no longer triggers an instant push notification</li>
+          <li>Updates now arrive bundled, so you get fewer, larger updates</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.2.0" date="2026-09-29">
+      <description>
+        <ul>
+          <li>App description and screenshots are now available in Spanish, French, Japanese and Swedish as well as English and German</li>
+          <li>Updated sample data for the screenshots in all six languages</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.1.9" date="2026-09-29">
+      <description>
+        <ul>
+          <li>Moving the mouse over the task list no longer leaves a row highlighted; section headings are no longer selectable</li>
+          <li>Updated screenshots</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.1.8" date="2026-09-29">
+      <description>
+        <ul>
+          <li>In the My Day planning list, clicking a task opens the edit dialog; only the plus button (or Space) adds it to My Day</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.1.7" date="2026-09-29">
+      <description>
+        <ul>
+          <li>The filter popover closes again when clicking outside after choosing a due date range</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.1.6" date="2026-09-28">
+      <description>
+        <ul>
+          <li>Maintenance release: fixes an automated check of the web app, no visible changes</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.1.5" date="2026-09-28">
+      <description>
+        <ul>
+          <li>New filter: show only tasks due by today, tomorrow, within 7 or 30 days, overdue or without a date, narrowed to chosen projects and places</li>
+          <li>The filter is remembered and replaces the "Show only due" switch; the command line gains --due and --undated</li>
+          <li>Web app: redesigned list with readable due dates, a schedule view grouped by time range and the same filters</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.1.4" date="2026-09-27">
+      <description>
+        <ul>
+          <li>GNOME Shell extension: clicking a task opens its details to postpone it or remove it from My Day; only the circle ticks it off</li>
+          <li>GNOME Shell extension: follows the Flatpak app's file settings first, and the Nextcloud copy when the app uses WebDAV</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.1.3" date="2026-09-27">
+      <description>
+        <ul>
+          <li>GNOME Shell extension: cleans up all signals, timers and widgets when disabled, as required by the extensions.gnome.org review</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.1.2" date="2026-09-27">
+      <description>
+        <ul>
+          <li>GNOME Shell extension: preferences window to choose the to-do file, also usable without the app</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.1.1" date="2026-09-27">
+      <description>
+        <ul>
+          <li>GNOME Shell extension: add tasks to My Day directly from the top bar menu</li>
+          <li>GNOME Shell extension: "Open Reinschrift" only appears when the app is installed</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.1.0" date="2026-09-26">
+      <description>
+        <ul>
+          <li>GNOME Shell extension: translated into German, Spanish, French, Japanese and Swedish; ready for extensions.gnome.org</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.0.9" date="2026-09-26">
+      <description>
+        <ul>
+          <li>GNOME Shell extension: "My Day" menu in the top bar to tick off today's tasks</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.0.8" date="2026-09-26">
+      <description>
+        <ul>
+          <li>Web app: push reminders now arrive on devices that had the app open before</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.0.7" date="2026-09-26">
+      <description>
+        <ul>
+          <li>Web app: push reminders for due tasks, even when the app is closed</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.0.6" date="2026-09-25">
+      <description>
+        <ul>
+          <li>Web app: no more permission error in the server log at startup</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.0.5" date="2026-09-25">
+      <description>
+        <ul>
+          <li>Changes appear instantly: they are saved in the background instead of freezing the window while the file is written, and changes still being saved survive closing the app or a crash</li>
+          <li>Web app: ticking off and postponing tasks responds immediately</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.0.4" date="2026-09-20">
+      <description>
+        <ul>
+          <li>Mobile-friendly compact layout: on narrow screens (Linux phones), task rows collapse their quick actions into an overflow menu, the selection bar becomes icon-based, and the window starts maximized</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.0.3" date="2026-09-10">
+      <description>
+        <ul>
+          <li>The "Show only due" filter now also applies to the planning list in My Day — tasks due far in the future no longer clutter it</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.0.2" date="2026-08-30">
+      <description>
+        <ul>
+          <li>To-dos created in the same instant no longer share an ID — completing several recurring tasks at once used to give every spawned occurrence the same one, so later edits acted on the wrong task</li>
+          <li>A new to-do never reuses an ID that is already in the file, even one another device handed out</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.0.1" date="2026-08-29">
+      <description>
+        <ul>
+          <li>Web interface: undoing an action no longer discards what other devices saved in the meantime — it now reverses just the lines it changed instead of restoring a whole earlier copy of the file</li>
+          <li>Web interface: an undo that cannot be applied says so, instead of looking as though it had worked</li>
+        </ul>
+      </description>
+    </release>
+    <release version="1.0.0" date="2026-08-23">
+      <description>
+        <ul>
+          <li>Web interface: ticking a task off no longer fails silently — a page left open for more than an hour could not save any more, and the tick simply reappeared unticked</li>
+          <li>Web interface: completing or postponing a task now identifies it by its ID instead of its position in the file, so a task that moved in the meantime can no longer be hit by mistake</li>
+          <li>Web interface: an action that cannot be carried out now says so instead of quietly reloading over it</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.26.0" date="2026-08-22">
+      <description>
+        <ul>
+          <li>Completed tasks no longer reappear as open: a save based on an outdated state is now rejected instead of silently overwriting what another device stored in the meantime</li>
+          <li>"Overwrite" in the conflict dialog now applies your own change — it used to upload the state from before it and discard everything newer</li>
+          <li>"Undo" only reverts to the state it was recorded for and refuses once another device has written since</li>
+          <li>Deleting a task now identifies it by its ID instead of its position in the file, so a task that moved in the meantime can no longer be hit by mistake</li>
+          <li>Tasks linked from Obsidian notes are recognised by their own ID again, so completing one no longer changes a different line</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.25.9" date="2026-08-22">
+      <description>
+        <ul>
+          <li>WebDAV: adding a task no longer fails with "409 Conflict" when the account was connected via the Nextcloud login without a file name — the login now fills in a default path</li>
+          <li>The connection check no longer reports success when the configured target is a folder rather than the todo file</li>
+          <li>WebDAV errors now explain what to change instead of showing a bare status code</li>
+          <li>Missing folders in a WebDAV path are created automatically instead of failing the save</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.25.8" date="2026-08-13">
+      <description>
+        <ul>
+          <li>Projects and locations with spaces in their name survive editing — saving a task no longer splits "Big Project" into two separate tags</li>
+          <li>The project and location fields now treat + and @ as the separator, so multi-word names can be typed directly</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.25.7" date="2026-08-11">
+      <description>
+        <ul>
+          <li>My Day: tasks due later today now show up under the due suggestions instead of being treated as future tasks</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.25.6" date="2026-07-28">
+      <description>
+        <ul>
+          <li>Web: share links are hardened — recipients can only contribute plain task text, and a link now covers exactly the group it was created from</li>
+          <li>Web: revoking a share removes every link for that tag, and failed share actions are reported instead of failing silently</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.25.5" date="2026-07-27">
+      <description>
+        <ul>
+          <li>Web: locations/contexts (@tag) can now be shared as a public link, just like projects</li>
+          <li>Web: share links match tag names case-insensitively, so casing variants stay in one shared list</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.25.4" date="2026-07-27">
+      <description>
+        <ul>
+          <li>Web: the multi-select action bar no longer stays visible when select mode is off</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.25.3" date="2026-07-26">
+      <description>
+        <ul>
+          <li>Smart Add now keeps context and project distinct: context is the place/mode, project describes the task's topic</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.25.2" date="2026-07-26">
+      <description>
+        <ul>
+          <li>Smart Add now sticks to your existing projects and contexts instead of inventing new tags for similar tasks</li>
+          <li>The AI is offered more of your recurring tags and uses deterministic settings for consistent results</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.25.1" date="2026-07-05">
+      <description>
+        <ul>
+          <li>Redesigned the app icon in a flatter, contemporary style with proper canvas padding</li>
+          <li>Replaced the store screenshots with real window captures including native shadow and rounded corners</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.25.0" date="2026-07-05">
+      <description>
+        <ul>
+          <li>Fixed the "postpone to sometime" button showing a broken icon (it referenced an icon name that doesn't exist in any icon theme)</li>
+          <li>My Day: completed tasks are now shown with strikethrough instead of just dimmed</li>
+          <li>My Day: fixed recurring tasks reappearing as open immediately after being checked off, because the newly spawned next occurrence incorrectly inherited today's planning flag</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.24.9" date="2026-06-07">
+      <description>
+        <ul>
+          <li>The desktop app remembers its window size and maximized state across restarts</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.24.8" date="2026-06-07">
+      <description>
+        <ul>
+          <li>The list keeps its scroll position when tasks change (desktop app and web app) — no more jumping when completing or rescheduling</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.24.7" date="2026-06-07">
+      <description>
+        <ul>
+          <li>Web app: My Day now matches the desktop app — completed tasks below the active ones under a "Completed" header, topic/location grouping in the suggestions picker</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.24.6" date="2026-06-07">
+      <description>
+        <ul>
+          <li>My Day: completed tasks now appear below the active ones under a "Completed" header; topic/location grouping moved from the day list into the suggestions picker</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.24.5" date="2026-06-07">
+      <description>
+        <ul>
+          <li>Flatpak: ship all translations inside the app instead of a partially installed locale extension, so --language works for every supported language</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.24.4" date="2026-06-07">
+      <description>
+        <ul>
+          <li>Fix release pipeline after gettext migration: regenerate vendored crate list (gettext-rs) and install gettext tools in CI</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.24.3" date="2026-06-07">
+      <description>
+        <ul>
+          <li>Internationalization migrated from the custom JSON system to GNU gettext (Weblate/GNOME l10n ready); untranslated strings now fall back to English instead of German</li>
+          <li>Keyboard shortcuts window reworked using GtkShortcutsWindow with grouped sections</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.24.2" date="2026-06-07">
+      <description>
+        <ul>
+          <li>Repository: add .doap project description and GNOME Code of Conduct reference (GNOME Circle groundwork)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.24.1" date="2026-06-07">
+      <description>
+        <ul>
+          <li>Repository: website and AUR packaging are now maintained outside version control (gitignored)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.24.0" date="2026-06-07">
+      <description>
+        <ul>
+          <li>New project homepage at reinschrift.dumke.me (English and German)</li>
+          <li>AUR packaging (PKGBUILD) for Arch Linux under packaging/aur</li>
+          <li>Docs: pre-built Docker image (ghcr.io) documented in README and compose example</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.23.9" date="2026-06-07">
+      <description>
+        <ul>
+          <li>Projects and contexts now aggregate case-insensitively, grouped under their most frequently used spelling</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.23.8" date="2026-06-07">
+      <description>
+        <ul>
+          <li>Fix release CI to install GNOME 50 runtime</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.23.7" date="2026-06-07">
+      <description>
+        <ul>
+          <li>Improved Flathub metadata: branding colors, localized screenshots, keywords, bugtracker/contribute links, and supported input/display info</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.23.6" date="2026-06-07">
+      <description>
+        <ul>
+          <li>Update Flatpak to GNOME runtime 50</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.23.5" date="2026-06-06">
+      <description>
+        <ul>
+          <li>Semantic suggestions via Ollama embeddings (opt-in, preferences): similar past tasks with their tags while typing, a "similar by meaning" search section on Enter, and a duplicate warning while adding</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.23.4" date="2026-06-06">
+      <description>
+        <ul>
+          <li>Web app: semantic suggestions via Ollama embeddings (opt-in) — similar past tasks with their tags while typing, a "similar by meaning" search section, and a duplicate warning before adding</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.23.3" date="2026-06-06">
+      <description>
+        <ul>
+          <li>Core: new embeddings module for semantic suggestions via Ollama (/api/embed) — text canonicalization, cosine similarity, incremental sidecar cache; opt-in preference fields (groundwork, no UI yet)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.23.2" date="2026-06-06">
+      <description>
+        <ul>
+          <li>Duplicate tasks from title suggestions: a copy button per suggestion creates a new open task with the matched task's projects, contexts, note and recurrence (GUI and web app)</li>
+          <li>Web app: title autocomplete can now be toggled in the settings, matching the GUI</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.23.1" date="2026-06-06">
+      <description>
+        <ul>
+          <li>Multi-select mode with mass actions (delete, complete/reopen, set due date, assign project/context) in GUI and web app</li>
+          <li>Fixed: completion date no longer glued to the ^ID token, keeping marker lookups working on completed tasks</li>
+          <li>Fixed: recurring tasks now get a fresh marker for the next occurrence in the web app</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.23.0" date="2026-06-06">
+      <description>
+        <ul>
+          <li>GUI: "My Day" planning picker — due suggestions and other open tasks can be added to today's plan directly from the My Day view, matching the web app</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.22.9" date="2026-06-04">
+      <description>
+        <ul>
+          <li>Legal: relicense from CC-BY-SA-4.0 to GPL-3.0-or-later — a proper software license with source-code copyleft and patent grant</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.22.8" date="2026-06-04">
+      <description>
+        <ul>
+          <li>CI: install elfutils (eu-strip) so the Flatpak bundle job completes on GitHub Actions</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.22.7" date="2026-06-04">
+      <description>
+        <ul>
+          <li>Web app: fix all 13 mypy type-check findings; mypy now gates CI</li>
+          <li>CI: update GitHub Actions to Node 24-ready versions (checkout v5, setup-python v6)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.22.6" date="2026-06-04">
+      <description>
+        <ul>
+          <li>Repository: release workflow publishes the webapp Docker image to ghcr.io and attaches the Flatpak bundle to each GitHub release</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.22.5" date="2026-06-04">
+      <description>
+        <ul>
+          <li>CI: install ALSA development library so the desktop app builds on GitHub Actions</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.22.4" date="2026-06-04">
+      <description>
+        <ul>
+          <li>Repository: add GitHub Actions CI (cargo check/test/clippy, pytest/mypy) and rewritten README (English and German)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.22.3" date="2026-06-04">
+      <description>
+        <ul>
+          <li>Repository cleanup: remove stray files, stale results.json and outdated v0.2.1 screenshots</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.22.2" date="2026-06-04">
+      <description>
+        <ul>
+          <li>Translations: fill missing strings — Whisper language picker (es/fr/ja/sv), English desktop strings, Japanese web app labels, suggestion tooltip in all web languages</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.22.1" date="2026-06-04">
+      <description>
+        <ul>
+          <li>My Day: new tasks added while the My Day view is active are planned for today automatically (web and desktop, including AI-assisted add)</li>
+          <li>Desktop: update whisper-rs to 0.16 — fixes voice transcription build failure with current libclang</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.22.0" date="2026-06-04">
+      <description>
+        <ul>
+          <li>Web: fix postpone dropping the rec: recurrence token — recurring tasks now keep their schedule when moved to today/tomorrow/weekend/sometime (single and group postpone)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.21.9" date="2026-06-04">
+      <description>
+        <ul>
+          <li>New "My Day" view: plan your day from a blank slate — pick open tasks (due/overdue suggested first) via a new myday: token that syncs across web, desktop and CLI and resets automatically each morning</li>
+          <li>Web: My Day toggle in filter bar and mobile bottom nav, planning picker, last active view is remembered</li>
+          <li>Desktop: My Day filter toggle and per-item star button</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.21.8" date="2026-05-30">
+      <description>
+        <ul>
+          <li>Web: store sessions server-side (filesystem) so the session cookie no longer overflows the 4 KB browser limit when the undo stack holds large file snapshots</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.21.7" date="2026-05-30">
+      <description>
+        <ul>
+          <li>Web: filter toggles update instantly on tap (checkbox glyph and highlight) instead of waiting for a server roundtrip; larger touch targets on mobile</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.21.6" date="2026-05-16">
+      <description>
+        <ul>
+          <li>Web: share links can be created with an expiration of 7, 30, or 90 days (or unlimited); expired links return 404 and are auto-cleaned</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.21.5" date="2026-05-16">
+      <description>
+        <ul>
+          <li>Web: share a project as a stable public link — recipients can view, check off, and add tasks without an account</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.21.4" date="2026-04-19">
+      <description>
+        <ul>
+          <li>Title autocomplete in the Add and Edit fields with frequency-sorted suggestions from existing tasks (issue #6)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.21.3" date="2026-04-19">
+      <description>
+        <ul>
+          <li>Support multi-word projects and contexts via quoted form, e.g. +"Steuererklärung 2024" (issue #5)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.21.2" date="2026-04-19">
+      <description>
+        <ul>
+          <li>Auto-create a default todos file on first start instead of forcing the settings dialog (issue #3)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.21.1" date="2026-04-19">
+      <description>
+        <ul>
+          <li>Fix metadata leaking into the visible title when a task starts with +project (issue #7)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.21.0" date="2026-04-19">
+      <description>
+        <ul>
+          <li>Tighten modal and toast paddings onto the spacing token scale; close the visual polish pass (Release 1 of the webapp redesign)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.20.9" date="2026-04-19">
+      <description>
+        <ul>
+          <li>Replace primary emoji buttons (header, postpone, add, delete) with inline SVG icons for consistent rendering across platforms</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.20.8" date="2026-04-19">
+      <description>
+        <ul>
+          <li>Introduce typography tokens and migrate hard-coded colors to CSS variables for consistent theming</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.20.7" date="2026-03-22">
+      <description>
+        <ul>
+          <li>Keep focus on text input after adding todo on mobile, show toast confirmation instead of scrolling</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.20.6" date="2026-03-07">
+      <description>
+        <ul>
+          <li>Make "Heute"-button set 00:00 for future todos, smart-time for today/overdue</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.20.5" date="2026-02-24">
+      <description>
+        <ul>
+          <li>Make local database file configurable in settings</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.20.4" date="2026-02-21">
+      <description>
+        <ul>
+          <li>Dynamic version display in webapp footer from Cargo.toml</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.20.3" date="2026-02-21">
+      <description>
+        <ul>
+          <li>Fix projects/contexts inside notes being incorrectly extracted as tags</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.20.2" date="2026-02-16">
+      <description>
+        <ul>
+          <li>Clean up git tracking: ignore .claude/ directory, add results.json and webapp/tools/</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.20.1" date="2026-02-16">
+      <description>
+        <ul>
+          <li>Fix RefCell re-entrancy crash in highlight timeout callback</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.20.0" date="2026-02-16">
+      <description>
+        <ul>
+          <li>Add tests for webapp undo service module</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.19.9" date="2026-02-16">
+      <description>
+        <ul>
+          <li>Add conflict detection with fingerprint-based optimistic concurrency control</li>
+          <li>Add undo support for destructive actions across all platforms</li>
+          <li>Add due date reminder notifications (desktop, web, CLI)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.19.8" date="2026-02-04">
+      <description>
+        <ul>
+          <li>Webapp: Add OIDC refresh token support for transparent token renewal</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.19.7" date="2026-02-01">
+      <description>
+        <ul>
+          <li>Allow Nextcloud re-login by making login row always clickable, strip WebDAV path to base URL for reconnection</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.19.6" date="2026-02-01">
+      <description>
+        <ul>
+          <li>Replace Nextcloud login button with switch toggle, hide username/password rows when using Nextcloud Login Flow</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.19.5" date="2026-02-01">
+      <description>
+        <ul>
+          <li>Remove dead code and suppress deserialization-only field warnings</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.19.4" date="2026-02-01">
+      <description>
+        <ul>
+          <li>GUI: Add Nextcloud Login Flow v2 for browser-based WebDAV authentication</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.19.3" date="2026-02-01">
+      <description>
+        <ul>
+          <li>GUI: Truncate long toast error messages and increase timeout for readability</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.19.2" date="2026-01-31">
+      <description>
+        <ul>
+          <li>Webapp: Fix broken mouse interactions (checkbox, drag-and-drop) caused by swipe pseudo-elements</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.19.1" date="2026-01-31">
+      <description>
+        <ul>
+          <li>Webapp: Fix keyboard navigation after checkbox click fix</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.19.0" date="2026-01-31">
+      <description>
+        <ul>
+          <li>Webapp: Fix checkbox click opening details view instead of toggling</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.18.12" date="2026-01-31">
+      <description>
+        <ul>
+          <li>Webapp: Fix drag-and-drop by loading app.js as ES6 module</li>
+          <li>Webapp: Streamline inline scripts from ~1600 to ~200 lines</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.18.10" date="2026-01-27">
+      <description>
+        <ul>
+          <li>Webapp: Replace deprecated apple-mobile-web-app-capable meta tag</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.18.9" date="2026-01-27">
+      <description>
+        <ul>
+          <li>Webapp: Fix session cookie settings for language switching</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.18.4" date="2026-01-27">
+      <description>
+        <ul>
+          <li>Webapp: Add retry logic for WebDAV 423 Locked errors</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.18.3" date="2026-01-26">
+      <description>
+        <ul>
+          <li>Webapp: Add todo reordering API endpoint</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.18.2" date="2026-01-26">
+      <description>
+        <ul>
+          <li>Add Ollama URL and model settings to preferences UI</li>
+          <li>AI configuration no longer requires environment variables</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.17.3" date="2026-01-23">
+      <description>
+        <ul>
+          <li>Refactor: Split monolithic data.rs into focused modules (types, config, webdav, storage, parser, renderer, todo, util)</li>
+          <li>Code quality: Eliminated duplicate construct_url and Nextcloud fallback logic</li>
+          <li>Code quality: Shared FIELD_MARKERS constant across parser and renderer</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.17.2" date="2026-01-20">
+      <description>
+        <ul>
+          <li>Maintenance: test and CI improvements, bugfixes</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.17.1" date="2026-01-20">
+      <description>
+        <ul>
+          <li>Fix modals appearing on page load in mobile view</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.17.0" date="2026-01-20">
+      <description>
+        <ul>
+          <li>Improve webapp mobile UI/UX with touch-friendly design</li>
+          <li>Add bottom navigation bar for mobile devices</li>
+          <li>Implement swipe gestures (swipe right to complete, left to postpone)</li>
+          <li>Add pull-to-refresh functionality</li>
+          <li>Convert modals to bottom sheets on mobile</li>
+          <li>Add PWA support for home screen installation and offline viewing</li>
+          <li>Extract CSS to external stylesheet with CSS custom properties</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.16.5" date="2026-01-18">
+      <description>
+        <ul>
+          <li>Fix webapp parse_line() calls and location group translations</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.16.4" date="2026-01-18">
+      <description>
+        <ul>
+          <li>Remove section/Bereich tracking from database - simplify data model</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.16.3" date="2026-01-18">
+      <description>
+        <ul>
+          <li>Support multiple space-separated projects and locations per todo</li>
+          <li>Display all tags in format +proj1 +proj2 @loc1 @loc2</li>
+          <li>Grouping uses first project/location as primary</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.16.2" date="2026-01-17">
+      <description>
+        <ul>
+          <li>Webapp: Hide manual AI button when auto-AI is enabled</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.16.1" date="2026-01-17">
+      <description>
+        <ul>
+          <li>AI: Fix tag case normalization in code (deterministic, not LLM-dependent)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.16.0" date="2026-01-17">
+      <description>
+        <ul>
+          <li>AI: Match existing tag case when assigning context and project</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.15.9" date="2026-01-17">
+      <description>
+        <ul>
+          <li>AI: Use German tags for context and project fields</li>
+          <li>AI: Always assign context and project (only null if rejected)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.15.8" date="2026-01-17">
+      <description>
+        <ul>
+          <li>AI: Significantly reduce LLM prompt size for faster and more reliable parsing</li>
+          <li>AI: Remove closed todos from context to reduce token usage</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.15.7" date="2026-01-17">
+      <description>
+        <ul>
+          <li>Webapp: Add LOG_LEVEL environment variable for debug logging of LLM prompts</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.15.6" date="2026-01-17">
+      <description>
+        <ul>
+          <li>AI: Switch default model to llama3.1:8b for reliable JSON structured output</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.15.5" date="2026-01-17">
+      <description>
+        <ul>
+          <li>AI: Switch default model from qwen3:14b to mistral:7b for better JSON instruction following</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.15.4" date="2026-01-17">
+      <description>
+        <ul>
+          <li>AI: Reject non-actionable inputs (thoughts, observations, questions) instead of creating invalid todos</li>
+          <li>AI: Accept statements of intent (e.g. "ich muss einkaufen") and convert to imperative form</li>
+          <li>AI: Add confidence scoring with 80% threshold for parsing quality</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.15.3" date="2026-01-17">
+      <description>
+        <ul>
+          <li>AI: Improve tag assignment by using historical tags as context and preferring action-oriented titles with imperative verbs</li>
+          <li>AI: Add project extraction to webapp (was missing)</li>
+          <li>Increase recent context window from 14 to 30 days for both apps</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.15.2" date="2026-01-17">
+      <description>
+        <ul>
+          <li>Webapp: hide time portion in due date display when it's 00:00</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.15.1" date="2026-01-17">
+      <description>
+        <ul>
+          <li>Webapp: fix "Add failed" error by exempting JSON API routes from CSRF protection</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.15.0" date="2026-01-17">>
+      <description>
+        <ul>
+          <li>Webapp: raise Gunicorn timeout to keep AI parsing requests alive instead of aborting workers</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.14.9" date="2026-01-17">
+      <description>
+        <ul>
+          <li>Two-step AI add: insert todos instantly, then refine asynchronously with a brief highlight once improved (GTK + web)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.14.8" date="2026-01-17">
+      <description>
+        <ul>
+          <li>AI parsing: Add project/topic extraction and improve note generation for long todos</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.14.7" date="2026-01-17">
+      <description>
+        <ul>
+          <li>AI parsing: Split long todos into headline plus note; keep short todos unchanged</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.14.6" date="2026-01-16">
+      <description>
+        <ul>
+          <li>Metadata: Fixed release ordering in metainfo.xml</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.14.5" date="2026-01-16">
+      <description>
+        <ul>
+          <li>Webapp: Use Gunicorn as production-ready WSGI server</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.14.4" date="2026-01-16">
+      <description>
+        <ul>
+          <li>Webapp: Use Gunicorn as production-ready WSGI server</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.14.3" date="2026-01-16">
+      <description>
+        <ul>
+          <li>Webapp: Replace broken SSE with 30-second background auto-refresh (no flickering)</li>
+          <li>Web: Smart due date buttons — Today (12:00 or 18:00), Tomorrow, Next Weekend (Saturday), Sometime</li>
+          <li>Web: Added keyboard shortcut 'w' for next weekend</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.14.1" date="2026-01-16">
+      <description>
+        <ul>
+          <li>Updated dependencies (reqwest 0.12, glib/gtk4 0.20/0.9, whisper-rs 0.13)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.14.0" date="2026-01-16">
+      <description>
+        <ul>
+          <li>CLI now shares config with GUI (~/.config/reinschrift_todo/preferences.json)</li>
+          <li>Removed -d/--database CLI argument in favor of shared settings</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.13.9" date="2026-01-16">
+      <description>
+        <ul>
+          <li>Packaging: Release 0.13.9</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.13.8" date="2026-01-16">
+      <description>
+        <ul>
+          <li>Packaging: Release 0.13.8 — update Flatpak manifest and sources to v0.13.8</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.13.6" date="2026-01-16">
+      <description>
+        <ul>
+          <li>Web: Add time-aware due dates, hide-future filtering now considers the due time</li>
+          <li>Web: Show and edit due times with datetime inputs, including "sometime" handling</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.13.5" date="2026-01-16">
+      <description>
+        <ul>
+          <li>GTK: Deduplicate topic and location metadata so tags are shown only once</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.13.4" date="2026-01-16">
+      <description>
+        <ul>
+          <li>GTK: Add setting to skip delete confirmations by default and honor it in the editor dialog</li>
+          <li>Web: Normalize the delete-without-confirmation setting and default to no dialog</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.13.3" date="2026-01-16">
+      <description>
+        <ul>
+          <li>Web: Respect AI-on-add preference with single-submit Smart Add flow</li>
+          <li>Web: Honor skip-delete-confirm preference from settings</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.13.2" date="2026-01-16">
+      <description>
+        <ul>
+          <li>Shift entire topic/location groups via header controls in the web app</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.13.1" date="2026-01-16">
+      <description>
+        <ul>
+          <li>New setting to skip delete confirmation by default in GTK and web apps</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.13.0" date="2026-01-16">
+      <description>
+        <ul>
+          <li>Configurable AI Smart Add timeout (default 30s) in GTK and web settings</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.12.8" date="2026-01-16">
+      <description>
+        <ul>
+          <li>Run AI Smart Add on the main context without GLib channels to satisfy GLib 0.19</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.12.7" date="2026-01-16">
+      <description>
+        <ul>
+          <li>Fix AI Smart Add channel typing to satisfy GLib callbacks</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.12.6" date="2026-01-16">
+      <description>
+        <ul>
+          <li>Fix AI Smart Add GLib channel callback typing to avoid compile-time errors</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.12.5" date="2026-01-15">
+      <description>
+        <ul>
+          <li>Fix AI Smart Add channel handling with GLib 0.19 and correct system prompt formatting</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.12.4" date="2026-01-15">
+      <description>
+        <ul>
+          <li>AI Smart Add toggle with 15s timeout and fallback for web and GTK apps</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.12.3" date="2026-01-14">
+      <description>
+        <ul>
+          <li>Webapp: Topic chip and title no longer duplicate the topic tag</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.12.2" date="2026-01-14">
+      <description>
+        <ul>
+          <li>Webapp: Smart Add now shows a turning-circle spinner while AI parses the task</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.12.1" date="2026-01-14">
+      <description>
+        <ul>
+          <li>Webapp: Disable speech recognition and mic UI on mobile devices</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.12.0" date="2026-01-14">
+      <description>
+        <ul>
+          <li>AI todo parsing now shortens titles while keeping their meaning</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.11.9" date="2026-01-14">
+      <description>
+        <ul>
+          <li>Allow Tab to leave note field and Ctrl+Enter to save (GTK and web)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.11.8" date="2026-01-14">
+      <description>
+        <ul>
+          <li>Webapp: Fix OIDC redirect/state issues by honoring proxy headers and using secure session cookies</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.11.7" date="2026-01-13">
+      <description>
+        <ul>
+          <li>Fix: Search field shortcut (Ctrl-F) and visibility handling</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.11.6" date="2026-01-13">
+      <description>
+        <ul>
+          <li>Bugfix: Multi-line notes are now correctly stored and parsed</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.11.5" date="2026-01-13">
+      <description>
+        <ul>
+          <li>Add OIDC login support for webapp</li>
+          <li>Restrict OIDC login to single user via environment variable</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.11.4" date="2026-01-13">
+      <description>
+        <ul>
+          <li>Tastaturbedienung für Detailansicht (Enter zum Speichern, Tab-Navigation)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.11.3" date="2026-01-13">
+      <description>
+        <ul>
+          <li>Webapp: AI prompt now lists recent todos plus distinct topics and locations for better suggestions</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.11.2" date="2026-01-13">
+      <description>
+        <ul>
+          <li>Fix: Match Rust/WebDAV deletion behavior with the web app</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.11.0" date="2026-01-13">
+      <description>
+        <ul>
+          <li>Fix: Prevent duplicate topic labels in the web app</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.10.11" date="2026-01-09">
+      <description>
+        <ul>
+          <li>External configuration for LLM settings</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.10.10" date="2026-01-08">
+      <description>
+        <ul>
+          <li>Add SSE for realtime updates in webapp</li>
+          <li>Add AI support (Ollama) in webapp</li>
+          <li>CSRF protection in webapp</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.31" date="2026-01-02">
+      <description>
+        <ul>
+          <li>Legal: Updated license to CC-BY-SA-4.0</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.30" date="2026-01-02">
+      <description>
+        <ul>
+          <li>UI: Replaced delete button text with trashcan icon</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.29" date="2026-01-02">
+      <description>
+        <ul>
+          <li>Fix: Added delete button to the edit modal in the webapp</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.28" date="2026-01-02">
+      <description>
+        <ul>
+          <li>Fix: Corrected indentation error in webapp</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.27" date="2026-01-02">
+      <description>
+        <ul>
+          <li>Fix: Added missing translations for delete button in all languages</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.26" date="2026-01-02">
+      <description>
+        <ul>
+          <li>Feature: Added delete button to details view in Rust app and webapp</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.25" date="2026-01-02">
+      <description>
+        <ul>
+          <li>Fix: Desktop file now follows Freedesktop validation (single main category)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.24" date="2026-01-02">
+      <description>
+        <ul>
+          <li>Metadata: Updated AppStream license and refreshed screenshots</li>
+          <li>Packaging: Added multi-size icons for better desktop integration</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.23" date="2026-01-01">
+      <description>
+        <ul>
+          <li>Feature: Improved recurring todos with historic due dates (Option C)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.22" date="2025-12-29">
+      <description>
+        <ul>
+          <li>Fix: Resolved compilation warnings (deprecated CSS method and unused code)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.21" date="2025-12-29">
+      <description>
+        <ul>
+          <li>Feature: Added visual indicator (pulsing) during transcription</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.20" date="2025-12-29">
+      <description>
+        <ul>
+          <li>Fix: Correctly handle multi-channel (stereo) audio for Whisper transcription</li>
+          <li>Debug: Added logging for transcription parameters</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.19" date="2025-12-29">
+      <description>
+        <ul>
+          <li>Fix: Improved Whisper transcription language handling</li>
+          <li>Fix: Removed single segment restriction for longer voice recordings</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.18" date="2025-12-29">
+      <description>
+        <ul>
+          <li>Update Flatpak manifest to use the latest version</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.17" date="2025-12-29">
+      <description>
+        <ul>
+          <li>Default to empty database path on clean run</li>
+          <li>Improved error message for unconfigured database</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.16" date="2025-12-29">
+      <description>
+        <ul>
+          <li>Fix: Robust keyboard shortcut handling for different layouts</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.15" date="2025-12-29">
+      <description>
+        <ul>
+          <li>New: Use Esc key to exit sub-windows and revealers</li>
+          <li>Fix: Improved plus key shortcut compatibility</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.14" date="2025-12-29">
+      <description>
+        <ul>
+          <li>Optimization: Only update the list if there have been changes</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.13" date="2025-12-29">
+      <description>
+        <ul>
+          <li>New: Only update the list if there have been changes (check every 10 seconds)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.12" date="2025-12-29">
+      <description>
+        <ul>
+          <li>Fix: Restore scroll position after reloading list</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.11" date="2025-12-29">
+      <description>
+        <ul>
+          <li>Fix: Unlabeled setting item in General section</li>
+          <li>Fix: Keyboard shortcut '?' now correctly displays help</li>
+          <li>Feature: Added Ctrl+N and Ctrl+F shortcuts for adding tasks and searching</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.10" date="2025-12-29">
+      <description>
+        <ul>
+          <li>Refactor: unified default todo path handling for Local/WebDAV backends</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.9" date="2025-12-28">
+      <description>
+        <ul>
+          <li>Feature: Recurring tasks with rec: token, auto-spawn next occurrence on completion</li>
+          <li>UI: Show recurrence badges in lists (desktop and web)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.8" date="2025-12-28">
+      <description>
+        <ul>
+          <li>UI: Preserve scroll position to avoid jumps on updates</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.7" date="2025-12-28">
+      <description>
+        <ul>
+          <li>UI: Keep list position and selection after reload/update</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.6" date="2025-12-28">
+      <description>
+        <ul>
+          <li>UI: Disable 'Close with comment' button after click and handle comment in save button</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.5" date="2025-12-27">
+      <description>
+        <ul>
+          <li>Webapp: Improved keyboard shortcuts (n for new, f or / for search)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.4" date="2025-12-27">
+      <description>
+        <ul>
+          <li>Fix: Fixed compilation error in main.rs</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.3" date="2025-12-27">
+      <description>
+        <ul>
+          <li>Fix: Updated flatpak dependencies</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.2" date="2025-12-27">
+      <description>
+        <ul>
+          <li>Refactor: Moved translations to external JSON files</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.9.0" date="2025-12-27">
+      <description>
+        <ul>
+          <li>Feature: Added language selection for voice recognition</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.8.5" date="2025-12-27">
+      <description>
+        <ul>
+          <li>Fix: Microphone access in Flatpak (removed bundled alsa-lib)</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.8.3" date="2025-12-26">
+      <description>
+        <ul>
+          <li>Complete translations for all supported languages</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.8.2" date="2025-12-26">
+      <description>
+        <ul>
+          <li>Improvement: Optimized model download speed</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.8.1" date="2025-12-26">
+      <description>
+        <ul>
+          <li>Fix: Compilation issues with glib channel and cpal config</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.8.0" date="2025-12-26">
+      <description>
+        <ul>
+          <li>Native: Integrated local Whisper-based voice recognition</li>
+          <li>Native: Automated model management (download/cleanup)</li>
+          <li>Native: Added microphone button to task entry</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.7.1" date="2025-12-26">
+      <description>
+        <ul>
+          <li>Webapp: Restricted voice input to mobile devices</li>
+          <li>Webapp: Fixed syntax errors in translations</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.7.0" date="2025-12-26">
+      <description>
+        <ul>
+          <li>Webapp: Added voice input support using Web Speech API</li>
+          <li>Webapp: Auto-submit voice recognized tasks</li>
+          <li>Updated translations for voice input</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.6.3" date="2025-12-26">
+      <description>
+        <ul>
+          <li>Added About screen to Desktop and Webapp</li>
+          <li>Updated translations for all supported languages</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.6.2" date="2025-12-26">
+      <description>
+        <ul>
+          <li>Webapp: Added Ctrl+F shortcut to toggle search</li>
+          <li>Webapp: Improved Ctrl+N behavior to toggle add form</li>
+          <li>Webapp: Added missing search translations for all languages</li>
+          <li>Webapp: Included search shortcut in the cheatsheet</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.6.1" date="2025-12-26">
+      <description>
+        <ul>
+          <li>Improved keyboard shortcuts cheatsheet layout (table format)</li>
+          <li>Refined translations for keyboard shortcuts</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.6.0" date="2025-12-26">
+      <description>
+        <ul>
+          <li>Full keyboard control for Desktop and Webapp</li>
+          <li>Added keyboard shortcuts cheatsheet (press '?')</li>
+          <li>Removed local file selection in favor of WebDAV focus</li>
+          <li>Updated translations for all supported languages</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.5.1" date="2025-12-26">
+      <description>
+        <ul>
+          <li>Fixed invalid Flatpak manifest flag</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.5.0" date="2025-12-26">
+      <description>
+        <ul>
+          <li>Redesigned UI for a cleaner look (Desktop and Web)</li>
+          <li>Search and "New Task" fields are now collapsible behind icons</li>
+          <li>Improved keyboard navigation with Esc key support</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.4.2" date="2025-12-26">
+      <description>
+        <ul>
+          <li>Fix duplication of search results during auto-reload in webapp</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.4.1" date="2025-12-26">
+      <description>
+        <ul>
+          <li>Add clear search button to webapp</li>
+          <li>Support clearing search via Esc key in desktop and webapp</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.4.0" date="2025-12-26">
+      <description>
+        <ul>
+          <li>Add sectioned search function to desktop and webapp</li>
+          <li>Search results are grouped by current list, open tasks, and completed tasks</li>
+          <li>Improved translations for search functionality</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.3.0" date="2025-12-26">
+      <description>
+        <ul>
+          <li>Add "Postpone to Sometimes" button to desktop and webapp</li>
+          <li>Use 9999-12-31 as date for "Sometimes" tasks</li>
+          <li>Improved translations for all supported languages</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.2.2" date="2025-12-26" />
+    <release version="0.2.1" date="2025-12-26" />
+    <release version="0.2.0" date="2025-12-26" />
+    <release version="0.1.0" date="2025-12-24" />
+  </releases>
+</component>
