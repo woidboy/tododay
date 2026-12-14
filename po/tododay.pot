@@ -1024,3 +1024,15 @@ msgstr ""
 
 msgid "Sort and filter"
 msgstr ""
+
+msgid "Remove due date"
+msgstr ""
+
+msgid "Choose date"
+msgstr ""
+
+msgid "Time"
+msgstr ""
+
+msgid "Delete task"
+msgstr ""

@@ -1027,3 +1027,15 @@ msgstr "並べ替え"
 
 msgid "Sort and filter"
 msgstr "並べ替えと絞り込み"
+
+msgid "Remove due date"
+msgstr "期限を削除"
+
+msgid "Choose date"
+msgstr "日付を選択"
+
+msgid "Time"
+msgstr "時刻"
+
+msgid "Delete task"
+msgstr "タスクを削除"

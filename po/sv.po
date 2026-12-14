@@ -1027,3 +1027,15 @@ msgstr "Sortera efter"
 
 msgid "Sort and filter"
 msgstr "Sortera och filtrera"
+
+msgid "Remove due date"
+msgstr "Ta bort förfallodatum"
+
+msgid "Choose date"
+msgstr "Välj datum"
+
+msgid "Time"
+msgstr "Tid"
+
+msgid "Delete task"
+msgstr "Ta bort uppgift"
