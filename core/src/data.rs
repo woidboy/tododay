@@ -5,7 +5,6 @@
 //! - `types`: TodoItem, TodoKey, DEFAULT_DUE_TIME
 //! - `config`: BackendConfig, path management
 //! - `storage`: read/write/fingerprint
-//! - `webdav`: WebDAV client operations
 //! - `parser`: parsing logic
 //! - `renderer`: rendering logic
 //! - `todo`: business logic
@@ -22,9 +21,6 @@ pub use crate::config::{
 
 // Re-export storage
 pub use crate::storage::{force_write_content, get_fingerprint};
-
-// Re-export webdav
-pub use crate::webdav::{initiate_nextcloud_login, poll_nextcloud_login, test_webdav_connection};
 
 // Re-export parser functions (used by tests in lib.rs)
 #[allow(unused_imports)]

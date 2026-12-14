@@ -2,7 +2,7 @@ use anyhow::{bail, Result};
 use chrono::{Duration, Local, NaiveDate, NaiveDateTime, NaiveTime};
 use reinschrift_core::{
     data, load_todos, toggle_todo, set_due_today, update_todo_details, delete_todo, add_todo,
-    add_todo_full, get_backend_config, test_webdav_connection,
+    add_todo_full, get_backend_config,
     TodoItem, TodoKey, SortMode, sort_items, t, TodoFilter,
 };
 use reinschrift_core::{SearchMatch, SearchQuery};
@@ -378,14 +378,6 @@ pub fn config_show(ctx: &OutputContext) -> Result<()> {
             data::BackendConfig::Local(p) => {
                 format!(r#"{{"type":"local","path":"{}"}}"#, p.display())
             }
-            data::BackendConfig::WebDav { url, path, username, .. } => {
-                format!(
-                    r#"{{"type":"webdav","url":"{}","path":{},"username":{}}}"#,
-                    url,
-                    path.as_ref().map(|p| format!("\"{}\"", p)).unwrap_or_else(|| "null".to_string()),
-                    username.as_ref().map(|u| format!("\"{}\"", u)).unwrap_or_else(|| "null".to_string())
-                )
-            }
         };
         println!("{}", config_json);
     } else {
@@ -395,39 +387,6 @@ pub fn config_show(ctx: &OutputContext) -> Result<()> {
                 println!("  Backend: Local file");
                 println!("  Database path: {}", path.display());
             }
-            data::BackendConfig::WebDav { url, path, username, .. } => {
-                println!("  Backend: WebDAV");
-                println!("  URL: {}", url);
-                if let Some(p) = path {
-                    println!("  Path: {}", p);
-                }
-                if let Some(u) = username {
-                    println!("  Username: {}", u);
-                }
-            }
-        }
-    }
-
-    Ok(())
-}
-
-pub fn config_webdav_test(ctx: &OutputContext) -> Result<()> {
-    let config = get_backend_config();
-
-    match config {
-        data::BackendConfig::WebDav { url, path, username, password } => {
-            ctx.info(&format!("Testing connection to {}...", url));
-            match test_webdav_connection(&url, path.as_deref(), username.as_deref(), password.as_deref()) {
-                Ok(()) => {
-                    ctx.success("WebDAV connection successful!");
-                }
-                Err(e) => {
-                    ctx.error(&format!("Connection failed: {}", e));
-                }
-            }
-        }
-        data::BackendConfig::Local(_) => {
-            ctx.error("WebDAV is not configured. Current backend is local file.");
         }
     }
 

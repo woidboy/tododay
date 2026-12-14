@@ -1,7 +1,6 @@
 pub mod config;
 pub mod conflict;
 pub mod data;
-pub mod embeddings;
 pub mod feedback;
 pub mod filter;
 pub mod i18n;
@@ -17,7 +16,6 @@ pub mod todo;
 pub mod types;
 pub mod undo;
 pub mod util;
-pub mod webdav;
 
 pub use data::*;
 pub use filter::{DueRange, TodoFilter, NO_TAG};

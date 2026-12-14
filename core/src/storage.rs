@@ -1,4 +1,4 @@
-//! Unified storage abstraction for local files and WebDAV.
+//! Storage abstraction for the local Markdown file.
 
 use std::fs;
 
@@ -7,10 +7,6 @@ use anyhow::{bail, Context, Result};
 use crate::config::{get_backend_config, BackendConfig};
 use crate::conflict::{ConflictError, ReadSnapshot};
 use crate::i18n::t;
-use crate::webdav::{
-    get_fingerprint_webdav, read_content_webdav, read_content_with_fingerprint_webdav,
-    write_content_webdav,
-};
 
 /// Get a fingerprint (for change detection) from the configured backend.
 pub fn get_fingerprint() -> Result<String> {
@@ -21,12 +17,6 @@ pub fn get_fingerprint() -> Result<String> {
             let mtime = metadata.modified()?;
             Ok(format!("{:?}", mtime))
         }
-        BackendConfig::WebDav {
-            url,
-            path,
-            username,
-            password,
-        } => get_fingerprint_webdav(&url, path.as_deref(), username.as_deref(), password.as_deref()),
     }
 }
 
@@ -41,12 +31,6 @@ pub fn read_content() -> Result<String> {
             fs::read_to_string(&path)
                 .with_context(|| t("Could not read {}").replace("{}", &path.display().to_string()))
         }
-        BackendConfig::WebDav {
-            url,
-            path,
-            username,
-            password,
-        } => read_content_webdav(&url, path, username, password),
     }
 }
 
@@ -56,12 +40,6 @@ pub fn write_content(content: String) -> Result<()> {
     match config {
         BackendConfig::Local(path) => fs::write(&path, content)
             .with_context(|| t("Could not write {}").replace("{}", &path.display().to_string())),
-        BackendConfig::WebDav {
-            url,
-            path,
-            username,
-            password,
-        } => write_content_webdav(&url, path, username, password, content, None),
     }
 }
 
@@ -70,7 +48,7 @@ pub fn write_content(content: String) -> Result<()> {
 ///
 /// Reading the two independently is a lost-update bug: a write landing between
 /// the content read and the fingerprint read yields stale content carrying the
-/// fresh validator, so the `If-Match` guard on the way out passes and the other
+/// fresh validator, so the fingerprint guard on the way out passes and the other
 /// writer's changes are overwritten without a conflict ever being reported.
 pub fn read_content_with_fingerprint() -> Result<ReadSnapshot> {
     let config = get_backend_config();
@@ -94,19 +72,6 @@ pub fn read_content_with_fingerprint() -> Result<ReadSnapshot> {
                 }
             }
             bail!(t("The file keeps changing while it is being read. Please try again."));
-        }
-        BackendConfig::WebDav {
-            url,
-            path,
-            username,
-            password,
-        } => {
-            let (content, fingerprint) =
-                read_content_with_fingerprint_webdav(&url, path, username, password)?;
-            Ok(ReadSnapshot {
-                content,
-                fingerprint,
-            })
         }
     }
 }
@@ -133,18 +98,5 @@ pub fn write_content_checked(content: String, expected_fingerprint: &str) -> Res
             fs::write(&path, content)
                 .with_context(|| t("Could not write {}").replace("{}", &path.display().to_string()))
         }
-        BackendConfig::WebDav {
-            url,
-            path,
-            username,
-            password,
-        } => write_content_webdav(
-            &url,
-            path,
-            username,
-            password,
-            content,
-            Some(expected_fingerprint),
-        ),
     }
 }

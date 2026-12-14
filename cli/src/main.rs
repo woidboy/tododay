@@ -12,7 +12,7 @@ use reinschrift_core::{data, i18n, load_preferences, set_todo_path, DueRange, To
 #[command(author, version, about = "A todo application with markdown storage")]
 struct Cli {
     /// Path to a markdown database, for this call only (overrides the saved
-    /// path and WebDAV; not saved). No short form: -d is --due in add/edit.
+    /// path; not saved). No short form: -d is --due in add/edit.
     #[arg(long, global = true, value_name = "PATH")]
     database: Option<PathBuf>,
 
@@ -187,9 +187,6 @@ enum ConfigAction {
     /// Show current configuration
     Show,
 
-    /// Test WebDAV connection
-    WebdavTest,
-
     /// Set a configuration value
     Set {
         /// Configuration key
@@ -207,16 +204,7 @@ fn main() -> Result<()> {
     let prefs = load_preferences();
 
     // Configure backend from preferences
-    if prefs.use_webdav {
-        if let Some(url) = prefs.webdav_url.clone() {
-            data::set_backend_config(data::BackendConfig::WebDav {
-                url,
-                path: prefs.webdav_path.clone(),
-                username: prefs.webdav_username.clone(),
-                password: prefs.webdav_password.clone(),
-            });
-        }
-    } else if let Some(db_path) = prefs.db_path.clone() {
+    if let Some(db_path) = prefs.db_path.clone() {
         set_todo_path(db_path.into());
     }
 
@@ -285,7 +273,6 @@ fn main() -> Result<()> {
         Commands::Config { action } => {
             match action {
                 ConfigAction::Show => commands::config_show(&ctx),
-                ConfigAction::WebdavTest => commands::config_webdav_test(&ctx),
                 ConfigAction::Set { key, value } => commands::config_set(&ctx, &key, &value),
             }
         }

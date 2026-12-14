@@ -4,14 +4,6 @@ use crate::filter::{DueRange, TodoFilter};
 use std::fs;
 use std::path::PathBuf;
 
-fn default_whisper_language() -> String {
-    "auto".to_string()
-}
-
-fn default_ai_timeout_secs() -> u64 {
-    30
-}
-
 fn default_skip_delete_confirmation() -> bool {
     true
 }
@@ -45,34 +37,8 @@ pub struct Preferences {
     pub filter: Option<TodoFilter>,
     #[serde(default)]
     pub myday_view: bool,
-    #[serde(default)]
-    pub use_webdav: bool,
-    #[serde(default)]
-    pub webdav_url: Option<String>,
-    #[serde(default)]
-    pub webdav_path: Option<String>,
-    #[serde(default)]
-    pub webdav_username: Option<String>,
-    #[serde(default)]
-    pub webdav_password: Option<String>,
-    #[serde(default)]
-    pub use_whisper: bool,
-    #[serde(default = "default_whisper_language")]
-    pub whisper_language: String,
-    #[serde(default)]
-    pub use_ai_on_new_topic: bool,
-    #[serde(default = "default_ai_timeout_secs")]
-    pub ai_timeout_secs: u64,
-    #[serde(default)]
-    pub ollama_url: Option<String>,
-    #[serde(default)]
-    pub ollama_model: Option<String>,
     #[serde(default = "default_title_autocomplete_enabled")]
     pub title_autocomplete_enabled: bool,
-    #[serde(default)]
-    pub semantic_enabled: bool,
-    #[serde(default)]
-    pub embedding_model: Option<String>,
     #[serde(default)]
     pub window_width: Option<i32>,
     #[serde(default)]

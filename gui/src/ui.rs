@@ -1,18 +1,12 @@
 use std::cell::{Cell, RefCell};
 use std::fs;
-use std::io::Read;
 use std::path::PathBuf;
 use std::rc::Rc;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering as AtomicOrdering};
-use std::sync::Mutex;
-use std::time::Duration as StdDuration;
 
 use adw::prelude::*;
 use adw::{self, Application};
 use anyhow::{anyhow, Result};
 use chrono::{Datelike, Local, NaiveDate, NaiveDateTime, NaiveTime};
-use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use glib::{clone, BoxedAnyObject};
 use gtk::gdk;
 use gtk::gio;
@@ -21,24 +15,13 @@ use gtk::gio::prelude::*;
 use gtk::glib;
 use gtk::pango;
 use gtk::prelude::*;
-use serde::Deserialize;
-use tokio::runtime::Runtime;
-use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters};
 
 use std::collections::{HashMap, HashSet, VecDeque};
-use reinschrift_core::embeddings;
 use reinschrift_core::feedback;
 use reinschrift_core::parser::parse_line;
 use reinschrift_core::util::{canonical_casing_map, canonicalize_token};
 use reinschrift_core::{data, TodoItem, SortMode, sort_items, t, tc, Preferences, load_preferences, write_preferences};
 use reinschrift_core::{DueRange, SearchMatch, SearchQuery, TodoFilter, NO_TAG};
-
-enum VoiceMsg {
-    Error(String),
-    Transcription(String),
-    Transcribing,
-    Finished,
-}
 
 #[derive(Clone)]
 #[derive(PartialEq)]
@@ -203,30 +186,7 @@ fn apply_optimistic(items: &mut Vec<TodoItem>, op: &data::PendingOp) {
     }
 }
 
-#[derive(Debug, Clone, Deserialize)]
-#[allow(dead_code)]
-struct AiParseResult {
-    title: Option<String>,
-    due: Option<String>,
-    context: Option<String>,
-    project: Option<String>,
-    note: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-struct AiChatMessage {
-    content: String,
-}
-
-#[derive(Debug, Deserialize)]
-struct AiChatResponse {
-    message: AiChatMessage,
-}
-
 const DEFAULT_DUE_TIME: NaiveTime = NaiveTime::from_hms_opt(0, 0, 0).expect("midnight available");
-
-/// File name used when a WebDAV account is connected without an explicit path.
-const DEFAULT_WEBDAV_PATH: &str = "todos.md";
 
 /// Create (if missing) and return the fallback todos file inside XDG data home.
 /// Returns None if the directory cannot be prepared or the file cannot be created.
@@ -286,12 +246,7 @@ fn schedule_poll(state: Rc<AppState>, interval: u32) {
         // Server lässt so nicht mehr alle zehn Sekunden das Fenster stocken.
         glib::spawn_future_local(async move {
             let next_interval = match state.check_for_updates().await {
-                Ok(changed) => {
-                    if changed {
-                        state.warm_semantic_index();
-                    }
-                    10
-                }
+                Ok(_) => 10,
                 Err(e) => {
                     eprintln!("{}", t("Auto-reload failed: {}").replace("{}", &e.to_string()));
                     std::cmp::min(interval * 2, 300)
@@ -405,42 +360,16 @@ fn attach_title_autocomplete(
     entry: &gtk::Entry,
     title_provider: Rc<dyn Fn() -> Vec<String>>,
 ) {
-    attach_title_autocomplete_with_duplicate(entry, title_provider, None, None);
-}
-
-/// Quote a tag for inline +project/@context syntax if it contains spaces.
-fn quote_tag(tag: &str) -> String {
-    if tag.contains(char::is_whitespace) {
-        format!("\"{}\"", tag)
-    } else {
-        tag.to_string()
-    }
-}
-
-/// The typed text plus the semantic hit's tags (auto-tagging): selecting a
-/// semantically similar task keeps the new title and appends its
-/// +projects/@contexts.
-fn semantic_apply_text(typed: &str, item: &TodoItem) -> String {
-    let mut out = typed.trim().to_string();
-    for project in &item.projects {
-        out.push_str(&format!(" +{}", quote_tag(project)));
-    }
-    for context in &item.contexts {
-        out.push_str(&format!(" @{}", quote_tag(context)));
-    }
-    out
+    attach_title_autocomplete_with_duplicate(entry, title_provider, None);
 }
 
 /// Like `attach_title_autocomplete`, but with an optional duplicate action:
 /// when `on_duplicate` is set, each suggestion row gets a copy button that
-/// duplicates the matched task (issue #6). When `semantic_state` is set
-/// (and the preference is enabled), a debounced, labeled "similar tasks"
-/// section with embedding-based hits appears below the substring matches.
+/// duplicates the matched task (issue #6).
 fn attach_title_autocomplete_with_duplicate(
     entry: &gtk::Entry,
     title_provider: Rc<dyn Fn() -> Vec<String>>,
     on_duplicate: Option<Rc<dyn Fn(String)>>,
-    semantic_state: Option<std::rc::Weak<AppState>>,
 ) {
     let popover = gtk::Popover::new();
     popover.set_parent(entry);
@@ -553,123 +482,6 @@ fn attach_title_autocomplete_with_duplicate(
         rebuild_for_change();
     });
 
-    // Debounced semantische Sektion „Ähnliche Aufgaben" unterhalb der
-    // Substring-Treffer. Der Rebuild oben leert die Listbox bei jeder
-    // Eingabe, daher können veraltete Semantik-Zeilen nicht stehenbleiben.
-    if let Some(state_weak) = semantic_state {
-        let semantic_timer: Rc<RefCell<Option<glib::SourceId>>> = Rc::new(RefCell::new(None));
-        let listbox_sem = Rc::clone(&listbox);
-        let popover_sem = Rc::clone(&popover);
-        entry.connect_changed(move |entry_now| {
-            if let Some(id) = semantic_timer.borrow_mut().take() {
-                id.remove();
-            }
-            let Some(state) = state_weak.upgrade() else {
-                return;
-            };
-            if !state.semantic_enabled() {
-                return;
-            }
-            let typed = entry_now.text().trim().to_string();
-            if typed.chars().count() < 4 {
-                return;
-            }
-            let listbox = Rc::clone(&listbox_sem);
-            let popover = Rc::clone(&popover_sem);
-            let entry_weak = entry_now.downgrade();
-            let timer_slot = Rc::clone(&semantic_timer);
-            let timer_done = Rc::clone(&semantic_timer);
-            let id = glib::timeout_add_local_once(StdDuration::from_millis(300), move || {
-                *timer_done.borrow_mut() = None;
-                glib::spawn_future_local(async move {
-                    let hits = state
-                        .semantic_query(
-                            typed.clone(),
-                            embeddings::TAG_SUGGEST_TOP_K,
-                            embeddings::TAG_SUGGEST_THRESHOLD,
-                            false,
-                        )
-                        .await;
-                    if hits.is_empty() {
-                        return;
-                    }
-                    let Some(entry) = entry_weak.upgrade() else {
-                        return;
-                    };
-                    // Veraltet oder Fokus inzwischen weg: nichts anzeigen.
-                    if entry.text().trim() != typed {
-                        return;
-                    }
-                    if !entry.state_flags().contains(gtk::StateFlags::FOCUS_WITHIN) {
-                        return;
-                    }
-                    // Substring-Treffer sind bereits sichtbar — auslassen.
-                    let needle = typed.to_lowercase();
-                    let fresh: Vec<TodoItem> = hits
-                        .into_iter()
-                        .map(|(item, _)| item)
-                        .filter(|item| !item.title.to_lowercase().contains(&needle))
-                        .collect();
-                    if fresh.is_empty() {
-                        return;
-                    }
-
-                    let header_label = gtk::Label::builder()
-                        .label(t("Similar tasks"))
-                        .xalign(0.0)
-                        .build();
-                    header_label.add_css_class("dim-label");
-                    header_label.set_margin_start(8);
-                    header_label.set_margin_end(8);
-                    header_label.set_margin_top(6);
-                    header_label.set_margin_bottom(2);
-                    let header_row = gtk::ListBoxRow::new();
-                    header_row.set_child(Some(&header_label));
-                    header_row.set_selectable(false);
-                    header_row.set_activatable(false);
-                    listbox.append(&header_row);
-
-                    for item in fresh {
-                        // Erstes (unsichtbares) Label trägt den Übernahme-
-                        // Text: getippter Titel + Tags des Treffers —
-                        // `autocomplete_row_title` liest das erste Label.
-                        let apply = semantic_apply_text(&typed, &item);
-                        let hidden = gtk::Label::new(Some(&apply));
-                        hidden.set_visible(false);
-
-                        let mut display = item.title.clone();
-                        for project in &item.projects {
-                            display.push_str(&format!(" +{}", quote_tag(project)));
-                        }
-                        for context in &item.contexts {
-                            display.push_str(&format!(" @{}", quote_tag(context)));
-                        }
-                        let label = gtk::Label::builder()
-                            .label(&display)
-                            .xalign(0.0)
-                            .ellipsize(pango::EllipsizeMode::End)
-                            .hexpand(true)
-                            .build();
-                        label.set_margin_start(8);
-                        label.set_margin_end(8);
-                        label.set_margin_top(4);
-                        label.set_margin_bottom(4);
-
-                        let hbox = gtk::Box::new(gtk::Orientation::Horizontal, 4);
-                        hbox.append(&hidden);
-                        hbox.append(&label);
-
-                        let row = gtk::ListBoxRow::new();
-                        row.set_child(Some(&hbox));
-                        listbox.append(&row);
-                    }
-                    popover.set_size_request(entry.width(), -1);
-                    popover.popup();
-                });
-            });
-            *timer_slot.borrow_mut() = Some(id);
-        });
-    }
 
     let popover_for_row = Rc::clone(&popover);
     let entry_for_row = entry.clone();
@@ -936,16 +748,6 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
         state_for_search.repopulate_store();
     });
 
-    // Enter in der Suche lädt zusätzlich bedeutungsähnliche Treffer nach
-    // (nicht bei jedem Tastendruck — Embeddings kosten eine HTTP-Runde).
-    let state_for_semantic_search = Rc::clone(&state);
-    search_entry.connect_activate(move |entry| {
-        let query = entry.text().to_string();
-        if !query.trim().is_empty() && state_for_semantic_search.semantic_enabled() {
-            state_for_semantic_search.run_semantic_search(query);
-        }
-    });
-
     let search_revealer_clone = search_revealer.clone();
     let search_entry_focus = search_entry.clone();
     let add_task_btn_clone = add_task_btn.clone();
@@ -989,25 +791,8 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
             &new_entry,
             title_provider,
             Some(on_duplicate),
-            Some(Rc::downgrade(&state)),
         );
     }
-
-    let voice_btn = gtk::Button::builder()
-        .icon_name("audio-input-microphone-symbolic")
-        .tooltip_text(t("Voice"))
-        .css_classes(["flat"])
-        .build();
-    voice_btn.set_visible(state.use_whisper());
-    set_a11y_label(&voice_btn, &t("Voice"));
-    new_row.append(&voice_btn);
-
-    let state_for_voice = Rc::clone(&state);
-    let voice_btn_clone = voice_btn.clone();
-    let new_entry_for_voice = new_entry.clone();
-    voice_btn.connect_clicked(move |_| {
-        state_for_voice.toggle_recording(&voice_btn_clone, &new_entry_for_voice);
-    });
 
     let add_btn = gtk::Button::with_label(&t("Add"));
     add_btn.add_css_class("suggested-action");
@@ -1062,68 +847,8 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
     myday_filter.set_active(state.myday_view());
     controls.append(&myday_filter);
 
-    // Eingabezeile + Inline-Duplikatwarnung („Meinst du …?") untereinander;
-    // die Warnung blockiert das Hinzufügen nie.
-    let duplicate_warning_label = gtk::Label::builder()
-        .xalign(0.0)
-        .wrap(true)
-        .visible(false)
-        .build();
-    duplicate_warning_label.add_css_class("dim-label");
-    duplicate_warning_label.set_margin_start(12);
-    duplicate_warning_label.set_margin_end(12);
-    duplicate_warning_label.set_margin_bottom(6);
-
     let add_column = gtk::Box::new(gtk::Orientation::Vertical, 0);
     add_column.append(&new_row);
-    add_column.append(&duplicate_warning_label);
-
-    // Debounced Duplikat-Check beim Tippen (nur offene Aufgaben,
-    // konservativer Threshold); degradiert still ohne Ollama.
-    {
-        let dup_timer: Rc<RefCell<Option<glib::SourceId>>> = Rc::new(RefCell::new(None));
-        let state_weak = Rc::downgrade(&state);
-        let warning = duplicate_warning_label.clone();
-        new_entry.connect_changed(move |entry| {
-            if let Some(id) = dup_timer.borrow_mut().take() {
-                id.remove();
-            }
-            warning.set_visible(false);
-            let Some(state) = state_weak.upgrade() else {
-                return;
-            };
-            if !state.semantic_enabled() {
-                return;
-            }
-            let typed = entry.text().trim().to_string();
-            if typed.chars().count() < 4 {
-                return;
-            }
-            let entry_weak = entry.downgrade();
-            let warning = warning.clone();
-            let timer_slot = Rc::clone(&dup_timer);
-            let timer_done = Rc::clone(&dup_timer);
-            let id = glib::timeout_add_local_once(StdDuration::from_millis(600), move || {
-                *timer_done.borrow_mut() = None;
-                glib::spawn_future_local(async move {
-                    let hits = state
-                        .semantic_query(typed.clone(), 1, embeddings::DUPLICATE_THRESHOLD, true)
-                        .await;
-                    let Some(entry) = entry_weak.upgrade() else {
-                        return;
-                    };
-                    if entry.text().trim() != typed {
-                        return; // veraltete Antwort
-                    }
-                    if let Some((item, _score)) = hits.into_iter().next() {
-                        warning.set_text(&format!("⚠ {} {}", t("Did you mean …?"), item.title));
-                        warning.set_visible(true);
-                    }
-                });
-            });
-            *timer_slot.borrow_mut() = Some(id);
-        });
-    }
 
     let add_revealer = gtk::Revealer::builder()
         .child(&add_column)
@@ -1388,9 +1113,8 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
 
     let settings_action = gio::SimpleAction::new("open-settings", None);
     let state_for_settings_action = Rc::clone(&state);
-    let voice_btn_for_settings = voice_btn.clone();
     settings_action.connect_activate(move |_, _| {
-        state_for_settings_action.show_settings_dialog(Some(voice_btn_for_settings.clone()));
+        state_for_settings_action.show_settings_dialog();
     });
     app.add_action(&settings_action);
     app.set_accels_for_action("app.open-settings", &["<Primary>comma"]);
@@ -1487,15 +1211,11 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
                 format!("{}\n{}", t("Could not load To-dos: {}").replace("{}", &err_msg), t("Please select a valid file in settings."))
             };
             state.show_error(&msg);
-            state.show_settings_dialog(None);
+            state.show_settings_dialog();
         }
     }
 
     state.replay_journal();
-
-    // Embedding-Index im Hintergrund vorwärmen, damit die ersten
-    // semantischen Vorschläge nicht den vollen Index-Aufbau abwarten müssen.
-    state.warm_semantic_index();
 
     sort_selector.connect_selected_notify(clone!(#[weak] state, move |dropdown| {
         let mode = SortMode::from_index(dropdown.selected());
@@ -2394,8 +2114,6 @@ struct AppState {
     search_term: RefCell<String>,
     list_view: RefCell<Option<gtk::ListView>>,
     scrolled_window: RefCell<Option<gtk::ScrolledWindow>>,
-    is_recording: Arc<AtomicBool>,
-    ai_runtime: Arc<Runtime>,
     recently_updated: RefCell<Option<String>>,
     notified_items: RefCell<HashSet<String>>,
     /// Mehrfachauswahl-Modus (Issue #8): Klicks selektieren statt zu bearbeiten.
@@ -2412,16 +2130,6 @@ struct AppState {
     selection_toggle: RefCell<Option<gtk::ToggleButton>>,
     /// Filter-Knopf in der Kopfzeile; sein Label zeigt die Zahl aktiver Filter.
     filter_button: RefCell<Option<gtk::MenuButton>>,
-    /// Lazy geladener Embedding-Index (semantische Vorschläge); wird bei
-    /// Fingerprint- oder Modellwechsel transparent neu aufgebaut.
-    embedding_cache: RefCell<Option<Rc<embeddings::EmbeddingCache>>>,
-    /// Wache gegen parallele Index-Builds: während ein Build läuft, liefern
-    /// weitere Anfragen den (ggf. veralteten) Cache, statt pro Tastendruck
-    /// einen weiteren vollen Rebuild gegen Ollama zu starten.
-    embedding_index_building: Cell<bool>,
-    /// Memoisierte Query-Vektoren (Modell + kanonischer Text → Vektor);
-    /// spart die HTTP-Runde bei wiederholten/zurückgenommenen Eingaben.
-    query_embed_cache: RefCell<HashMap<String, Vec<f32>>>,
     _debug_mode: bool,
 }
 
@@ -2436,41 +2144,17 @@ impl AppState {
             .unwrap_or(SortMode::Topic);
         prefs.sort_mode = Some(sort_mode.as_key().to_string());
 
-        prefs.ai_timeout_secs = prefs.ai_timeout_secs.clamp(5, 120);
-
-        let ai_runtime = Arc::new(Runtime::new().expect("failed to create tokio runtime"));
-
-        if prefs.use_webdav {
-             if let Some(url) = &prefs.webdav_url {
-                 data::set_backend_config(data::BackendConfig::WebDav {
-                     url: url.clone(),
-                     path: prefs.webdav_path.clone(),
-                     username: prefs.webdav_username.clone(),
-                     password: prefs.webdav_password.clone(),
-                 });
-             }
-        } else {
-            let default_path = data::default_todo_path();
-            
-            if !current_at_start.as_os_str().is_empty() && current_at_start != default_path {
-                // Command line argument was used
-                prefs.db_path = Some(current_at_start.to_string_lossy().into_owned());
-            } else if let Some(db_path) = prefs.db_path.clone() {
-                // No command line argument, use saved preference
-                data::set_todo_path(PathBuf::from(db_path));
-            } else if !current_at_start.as_os_str().is_empty() {
-                // No command line and no preference, use default
-                prefs.db_path = Some(current_at_start.to_string_lossy().into_owned());
-            }
-        }
-
-        if !prefs.use_whisper {
-            let mut model_path = glib::user_cache_dir();
-            model_path.push("reinschrift_todo");
-            model_path.push("ggml-small.bin");
-            if model_path.exists() {
-                let _ = fs::remove_file(model_path);
-            }
+        let default_path = data::default_todo_path();
+        
+        if !current_at_start.as_os_str().is_empty() && current_at_start != default_path {
+            // Command line argument was used
+            prefs.db_path = Some(current_at_start.to_string_lossy().into_owned());
+        } else if let Some(db_path) = prefs.db_path.clone() {
+            // No command line argument, use saved preference
+            data::set_todo_path(PathBuf::from(db_path));
+        } else if !current_at_start.as_os_str().is_empty() {
+            // No command line and no preference, use default
+            prefs.db_path = Some(current_at_start.to_string_lossy().into_owned());
         }
 
         Self {
@@ -2484,8 +2168,6 @@ impl AppState {
             search_term: RefCell::new(String::new()),
             list_view: RefCell::new(None),
             scrolled_window: RefCell::new(None),
-            is_recording: Arc::new(AtomicBool::new(false)),
-            ai_runtime: ai_runtime.clone(),
             _debug_mode: debug_mode,
             recently_updated: RefCell::new(None),
             notified_items: RefCell::new(HashSet::new()),
@@ -2497,9 +2179,6 @@ impl AppState {
             selection_count_label: RefCell::new(None),
             selection_toggle: RefCell::new(None),
             filter_button: RefCell::new(None),
-            embedding_cache: RefCell::new(None),
-            embedding_index_building: Cell::new(false),
-            query_embed_cache: RefCell::new(HashMap::new()),
             last_fingerprint: RefCell::new(None),
             confirmed_items: RefCell::new(Vec::new()),
             write_queue: RefCell::new(VecDeque::new()),
@@ -2571,47 +2250,6 @@ impl AppState {
         (projects, contexts)
     }
 
-    /// Collect the recurring project/context tags to offer the AI as the
-    /// existing structure it should reuse. Unlike [`collect_existing_tags`]
-    /// (used for manual autocomplete, where even one-off tags are helpful),
-    /// this drops one-off tags (count < 2, mostly typos/ad-hoc noise) and caps
-    /// at the top 25 by frequency — so genuinely reused but less frequent tags
-    /// (e.g. +Einkaufen) are still offered, while noise is kept out. Returned
-    /// in the most frequently used casing.
-    fn collect_ai_tag_hints(&self) -> (Vec<String>, Vec<String>) {
-        const MAX_TAGS: usize = 25;
-        const MIN_TAG_COUNT: usize = 2;
-
-        let (canon_projects, canon_contexts) = self.canonical_tag_maps();
-        let items = self.cached_items.borrow();
-
-        let mut project_counts: HashMap<String, usize> = HashMap::new();
-        let mut context_counts: HashMap<String, usize> = HashMap::new();
-        for item in items.iter() {
-            for project in &item.projects {
-                *project_counts.entry(project.to_lowercase()).or_insert(0) += 1;
-            }
-            for context in &item.contexts {
-                *context_counts.entry(context.to_lowercase()).or_insert(0) += 1;
-            }
-        }
-
-        let rank = |counts: HashMap<String, usize>, canon: &HashMap<String, String>| {
-            let mut tags: Vec<_> = counts.into_iter().collect();
-            tags.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-            tags.into_iter()
-                .filter(|(_, count)| *count >= MIN_TAG_COUNT)
-                .take(MAX_TAGS)
-                .map(|(k, _)| canonicalize_token(canon, &k))
-                .collect::<Vec<String>>()
-        };
-
-        (
-            rank(project_counts, &canon_projects),
-            rank(context_counts, &canon_contexts),
-        )
-    }
-
     fn store(&self) -> gio::ListStore {
         self.store.clone()
     }
@@ -2634,238 +2272,6 @@ impl AppState {
 
     fn skip_delete_confirmation(&self) -> bool {
         self.preferences.borrow().skip_delete_confirmation
-    }
-
-    fn use_whisper(&self) -> bool {
-        self.preferences.borrow().use_whisper
-    }
-
-    fn use_ai_on_new_topic(&self) -> bool {
-        self.preferences.borrow().use_ai_on_new_topic
-    }
-
-    fn ai_timeout_secs(&self) -> u64 {
-        self.preferences.borrow().ai_timeout_secs
-    }
-
-    fn ollama_url(&self) -> String {
-        self.preferences
-            .borrow()
-            .ollama_url
-            .clone()
-            .unwrap_or_else(|| "http://localhost:11434".to_string())
-    }
-
-    fn ollama_model(&self) -> String {
-        self.preferences
-            .borrow()
-            .ollama_model
-            .clone()
-            .unwrap_or_else(|| "llama3.1:8b".to_string())
-    }
-
-    fn semantic_enabled(&self) -> bool {
-        self.preferences.borrow().semantic_enabled
-    }
-
-    fn embedding_model(&self) -> String {
-        self.preferences
-            .borrow()
-            .embedding_model
-            .clone()
-            .unwrap_or_else(|| embeddings::DEFAULT_EMBEDDING_MODEL.to_string())
-    }
-
-    fn embedding_cache_path(&self) -> PathBuf {
-        let mut dir = glib::user_cache_dir();
-        dir.push("reinschrift_todo");
-        dir.push("embeddings.json");
-        dir
-    }
-
-    fn embedding_config(&self) -> embeddings::EmbeddingConfig {
-        embeddings::EmbeddingConfig {
-            ollama_url: self.ollama_url(),
-            model: self.embedding_model(),
-            timeout_secs: self.ai_timeout_secs(),
-        }
-    }
-
-    /// Lazy aufgebauter Embedding-Index. Baut bei Fingerprint- oder
-    /// Modellwechsel inkrementell neu (blocking HTTP/IO im Tokio-Pool);
-    /// liefert `None` bei deaktiviertem Feature oder Backend-Fehler —
-    /// alle semantischen Features degradieren dann still.
-    async fn semantic_index(self: &Rc<Self>) -> Option<Rc<embeddings::EmbeddingCache>> {
-        if !self.semantic_enabled() {
-            return None;
-        }
-        let model = self.embedding_model();
-        let fingerprint = self.last_fingerprint.borrow().clone().unwrap_or_default();
-        if let Some(cache) = self.embedding_cache.borrow().as_ref()
-            && cache.db_fingerprint == fingerprint && cache.model == model {
-                return Some(Rc::clone(cache));
-            }
-        // Ein Build läuft bereits (früherer Tastendruck oder Vorwärmen):
-        // veralteten Cache nutzen statt einen zweiten parallelen vollen
-        // Rebuild gegen Ollama zu starten.
-        if self.embedding_index_building.get() {
-            return self.embedding_cache.borrow().as_ref().map(Rc::clone);
-        }
-        let items = self.cached_items.borrow().clone();
-        let cfg = self.embedding_config();
-        let path = self.embedding_cache_path();
-        let fp = fingerprint.clone();
-        self.embedding_index_building.set(true);
-        let result = self
-            .ai_runtime
-            .spawn_blocking(move || embeddings::ensure_index(&path, &cfg, &items, &fp))
-            .await;
-        self.embedding_index_building.set(false);
-        match result {
-            Ok(Ok(cache)) => {
-                let cache = Rc::new(cache);
-                *self.embedding_cache.borrow_mut() = Some(Rc::clone(&cache));
-                Some(cache)
-            }
-            Ok(Err(err)) => {
-                eprintln!("semantic index unavailable: {err}");
-                None
-            }
-            Err(_) => None,
-        }
-    }
-
-    /// Wärmt den Embedding-Index im Hintergrund vor, damit die erste
-    /// semantische Anfrage nur noch die Query-Embedding-Runde bezahlt und
-    /// nicht den vollen Index-Aufbau (der bei großer Datenbank Sekunden
-    /// dauern kann und die Vorschläge dann als veraltet verworfen würden).
-    fn warm_semantic_index(self: &Rc<Self>) {
-        if !self.semantic_enabled() {
-            return;
-        }
-        let state = Rc::clone(self);
-        glib::spawn_future_local(async move {
-            let _ = state.semantic_index().await;
-        });
-    }
-
-    /// Bedeutungsähnliche Aufgaben zum Suchtext (absteigend nach Score).
-    /// Identische Titel werden ausgelassen; `open_only` filtert Erledigte.
-    async fn semantic_query(
-        self: &Rc<Self>,
-        query: String,
-        top_k: usize,
-        threshold: f32,
-        open_only: bool,
-    ) -> Vec<(TodoItem, f32)> {
-        let canonical = embeddings::canonical_text(&query);
-        if canonical.is_empty() {
-            return Vec::new();
-        }
-        let Some(cache) = self.semantic_index().await else {
-            return Vec::new();
-        };
-        let cfg = self.embedding_config();
-        // Query-Vektor memoisieren: gleiche Eingabe (z. B. nach Backspace)
-        // kostet sonst jedes Mal eine volle Embedding-HTTP-Runde.
-        let memo_key = format!("{}\u{1f}{}", cfg.model, canonical);
-        let memoized = self.query_embed_cache.borrow().get(&memo_key).cloned();
-        let query_vec = match memoized {
-            Some(vec) => vec,
-            None => {
-                let inputs = vec![canonical.clone()];
-                let embed_result = self
-                    .ai_runtime
-                    .spawn_blocking(move || embeddings::embed_texts(&cfg, &inputs))
-                    .await;
-                match embed_result {
-                    Ok(Ok(mut vecs)) if !vecs.is_empty() => {
-                        let vec = vecs.remove(0);
-                        let mut memo = self.query_embed_cache.borrow_mut();
-                        if memo.len() >= 256 {
-                            memo.clear();
-                        }
-                        memo.insert(memo_key, vec.clone());
-                        vec
-                    }
-                    _ => return Vec::new(),
-                }
-            }
-        };
-        // Alle Marker über dem Threshold scoren, dann auf Items abbilden
-        // und erst nach dem Filtern auf top_k kürzen.
-        let hits = cache.similar_markers(&query_vec, cache.items.len(), threshold);
-        let items = self.cached_items.borrow();
-        let by_marker: std::collections::HashMap<&str, &TodoItem> = items
-            .iter()
-            .filter_map(|i| i.key.marker.as_deref().map(|m| (m, i)))
-            .collect();
-        let mut results = Vec::new();
-        for (marker, score) in hits {
-            let Some(item) = by_marker.get(marker.as_str()) else {
-                continue;
-            };
-            if open_only && item.done {
-                continue;
-            }
-            if embeddings::canonical_text(&item.title) == canonical {
-                continue;
-            }
-            results.push(((*item).clone(), score));
-            if results.len() >= top_k {
-                break;
-            }
-        }
-        results
-    }
-
-    /// Hängt nach expliziter Suche (Enter) eine vierte Sektion
-    /// „Bedeutungsähnliche To-dos" an die Suchergebnisse an, dedupliziert
-    /// gegen die bereits angezeigten Substring-Treffer. Jede weitere
-    /// Eingabe baut den Store neu auf und entfernt die Sektion wieder.
-    fn run_semantic_search(self: &Rc<Self>, query: String) {
-        let state = Rc::clone(self);
-        glib::spawn_future_local(async move {
-            let hits = state
-                .semantic_query(
-                    query.clone(),
-                    embeddings::SEARCH_TOP_K,
-                    embeddings::SEARCH_THRESHOLD,
-                    false,
-                )
-                .await;
-            if hits.is_empty() {
-                return;
-            }
-            // Veraltete Antwort: Suchbegriff hat sich inzwischen geändert.
-            if *state.search_term.borrow() != query {
-                return;
-            }
-            let mut shown: HashSet<(usize, Option<String>)> = HashSet::new();
-            for i in 0..state.store.n_items() {
-                if let Some(obj) = state.store.item(i)
-                    && let Ok(boxed) = obj.downcast::<BoxedAnyObject>()
-                        && let ListEntry::Item(todo) = &*boxed.borrow::<ListEntry>() {
-                            shown.insert((todo.key.line_index, todo.key.marker.clone()));
-                        }
-            }
-            let fresh: Vec<TodoItem> = hits
-                .into_iter()
-                .map(|(item, _)| item)
-                .filter(|item| !shown.contains(&(item.key.line_index, item.key.marker.clone())))
-                .collect();
-            if fresh.is_empty() {
-                return;
-            }
-            state
-                .store
-                .append(&BoxedAnyObject::new(ListEntry::Header(t(
-                    "Similar by meaning",
-                ))));
-            for item in fresh {
-                state.store.append(&BoxedAnyObject::new(ListEntry::Item(item)));
-            }
-        });
     }
 
     fn mark_recently_updated(self: &Rc<Self>, marker: String) {
@@ -2891,17 +2297,6 @@ impl AppState {
 
             glib::ControlFlow::Break
         });
-    }
-
-    fn whisper_language(&self) -> String {
-        self.preferences.borrow().whisper_language.clone()
-    }
-
-    fn whisper_model_path(&self) -> PathBuf {
-        let mut dir = glib::user_cache_dir();
-        dir.push("reinschrift_todo");
-        dir.push("ggml-small.bin");
-        dir
     }
 
     /// Synchron neu laden — nur dort, wo ohnehin gewartet werden muss (Start,
@@ -3372,7 +2767,7 @@ impl AppState {
         window.present();
     }
 
-    fn show_settings_dialog(self: &Rc<Self>, voice_btn: Option<gtk::Button>) {
+    fn show_settings_dialog(self: &Rc<Self>) {
         let Some(parent) = self.window.upgrade() else {
             self.show_error(&t("No window available"));
             return;
@@ -3398,27 +2793,19 @@ impl AppState {
             .build();
         general_page.add(&storage_group);
 
-        // WebDAV switch
-        let use_webdav_now = self.preferences.borrow().use_webdav;
-        let webdav_switch_row = adw::SwitchRow::builder()
-            .title(t("Use WebDAV"))
-            .active(use_webdav_now)
-            .build();
-        webdav_switch_row.add_prefix(&gtk::Image::from_icon_name("network-server-symbolic"));
-        storage_group.add(&webdav_switch_row);
-
-        // Local file row (visible when not in WebDAV mode)
+        // The Markdown file. Sync it with the Nextcloud desktop client,
+        // Syncthing or anything else that keeps a folder in sync.
         let current_db_path = self.preferences.borrow().db_path.clone().unwrap_or_default();
         let db_subtitle = if current_db_path.is_empty() { t("Select file…") } else { current_db_path.clone() };
         let db_row = adw::ActionRow::builder()
             .title(t("Database file"))
             .subtitle(&db_subtitle)
             .build();
-        db_row.set_visible(!use_webdav_now);
 
         // "Select existing file" button
         let select_btn = gtk::Button::builder()
-            .label(t("Select file…"))
+            .icon_name("document-open-symbolic")
+            .tooltip_text(t("Select file…"))
             .valign(gtk::Align::Center)
             .build();
         select_btn.add_css_class("flat");
@@ -3426,22 +2813,14 @@ impl AppState {
 
         // "Create new file" button
         let new_btn = gtk::Button::builder()
-            .label(t("Create new file"))
+            .icon_name("document-new-symbolic")
+            .tooltip_text(t("Create new file"))
             .valign(gtk::Align::Center)
             .build();
         new_btn.add_css_class("flat");
         db_row.add_suffix(&new_btn);
 
         storage_group.add(&db_row);
-
-        // Connect WebDAV switch – toggles db_row visibility and calls set_use_webdav()
-        let db_row_for_switch = db_row.clone();
-        let state_for_switch = Rc::clone(self);
-        webdav_switch_row.connect_active_notify(move |row| {
-            let use_webdav = row.is_active();
-            db_row_for_switch.set_visible(!use_webdav);
-            state_for_switch.set_use_webdav(use_webdav);
-        });
 
         // Connect "Select file" button – opens a file chooser dialog
         let fd_parent = dialog.clone();
@@ -3469,7 +2848,6 @@ impl AppState {
                         {
                             let mut p = state.preferences.borrow_mut();
                             p.db_path = Some(path.to_string_lossy().into_owned());
-                            p.use_webdav = false;
                         }
                         state.persist_preferences();
                         row.set_subtitle(&path.to_string_lossy());
@@ -3506,7 +2884,6 @@ impl AppState {
                         {
                             let mut p = state.preferences.borrow_mut();
                             p.db_path = Some(path.to_string_lossy().into_owned());
-                            p.use_webdav = false;
                         }
                         state.persist_preferences();
                         row.set_subtitle(&path.to_string_lossy());
@@ -3589,443 +2966,6 @@ impl AppState {
         remind_minutes_row.add_suffix(&remind_spin);
         remind_minutes_row.set_activatable_widget(Some(&remind_spin));
         general_group.add(&remind_minutes_row);
-
-        let ai_row = adw::SwitchRow::builder()
-            .title(t("Use AI on add"))
-            .subtitle(t("Run Smart Add automatically; fallback if AI times out."))
-            .active(self.use_ai_on_new_topic())
-            .build();
-        ai_row.add_prefix(&gtk::Image::from_icon_name("starred-symbolic"));
-        let state_ai = Rc::clone(self);
-        ai_row.connect_active_notify(move |row| {
-            state_ai.set_use_ai_on_new_topic(row.is_active());
-        });
-        general_group.add(&ai_row);
-
-        let ai_timeout_row = adw::ActionRow::builder()
-            .title(t("AI timeout (seconds)"))
-            .subtitle(t("Cancel AI parsing after this time."))
-            .build();
-        let ai_timeout_spin = gtk::SpinButton::with_range(5.0, 120.0, 1.0);
-        ai_timeout_spin.set_value(self.ai_timeout_secs() as f64);
-        ai_timeout_spin.set_width_chars(4);
-        let state_ai_timeout = Rc::clone(self);
-        ai_timeout_spin.connect_value_changed(move |spin| {
-            let secs = spin.value().round().clamp(5.0, 120.0) as u64;
-            spin.set_value(secs as f64);
-            state_ai_timeout.set_ai_timeout_secs(secs);
-        });
-        ai_timeout_row.add_suffix(&ai_timeout_spin);
-        ai_timeout_row.set_activatable_widget(Some(&ai_timeout_spin));
-        general_group.add(&ai_timeout_row);
-
-        let ollama_url_row = adw::EntryRow::builder()
-            .title(t("Ollama URL"))
-            .text(self.ollama_url())
-            .build();
-        ollama_url_row.set_tooltip_text(Some(&t("Ollama server address (e.g., http://localhost:11434)")));
-        let state_ollama_url = Rc::clone(self);
-        ollama_url_row.connect_changed(move |row| {
-            state_ollama_url.set_ollama_url(row.text().to_string());
-        });
-        general_group.add(&ollama_url_row);
-
-        let ollama_model_row = adw::EntryRow::builder()
-            .title(t("AI Model"))
-            .text(self.ollama_model())
-            .build();
-        ollama_model_row.set_tooltip_text(Some(&t("Ollama model name (e.g., mistral:7b, llama3.1:8b)")));
-        let state_ollama_model = Rc::clone(self);
-        ollama_model_row.connect_changed(move |row| {
-            state_ollama_model.set_ollama_model(row.text().to_string());
-        });
-        general_group.add(&ollama_model_row);
-
-        let semantic_row = adw::SwitchRow::builder()
-            .title(t("Semantic suggestions"))
-            .subtitle(t("Suggest similar tasks via an embedding model (requires Ollama)"))
-            .active(self.semantic_enabled())
-            .build();
-        semantic_row.add_prefix(&gtk::Image::from_icon_name("edit-find-symbolic"));
-        let state_semantic = Rc::clone(self);
-        semantic_row.connect_active_notify(move |row| {
-            state_semantic.set_semantic_enabled(row.is_active());
-        });
-        general_group.add(&semantic_row);
-
-        let embedding_model_row = adw::EntryRow::builder()
-            .title(t("Embedding model"))
-            .text(self.embedding_model())
-            .build();
-        embedding_model_row.set_tooltip_text(Some(&t("Ollama embedding model (e.g. bge-m3) — pull it first with 'ollama pull'")));
-        let state_embedding_model = Rc::clone(self);
-        embedding_model_row.connect_changed(move |row| {
-            state_embedding_model.set_embedding_model(row.text().to_string());
-        });
-        general_group.add(&embedding_model_row);
-
-        // --- WebDAV Page ---
-        let webdav_page = adw::PreferencesPage::builder()
-            .title(t("WebDAV"))
-            .icon_name("network-server-symbolic")
-            .build();
-        dialog.add(&webdav_page);
-
-        let webdav_group = adw::PreferencesGroup::builder()
-            .title(t("WebDAV"))
-            .build();
-        webdav_page.add(&webdav_group);
-
-        let (_, _, wd_path, wd_user, wd_pass) = self.get_webdav_prefs();
-        // Note: wd_url is fetched inside the closure below or we can get it here if needed, 
-        // but we need to bind it to the row.
-        // Let's get the current values again to populate the fields.
-        let (_, wd_url, _, _, _) = self.get_webdav_prefs();
-
-        let url_row = adw::EntryRow::builder()
-            .title(t("WebDAV URL"))
-            .text(wd_url.unwrap_or_default())
-            .build();
-        let state_url = Rc::clone(self);
-        url_row.connect_changed(move |row| {
-            state_url.set_webdav_url(row.text().to_string());
-        });
-        webdav_group.add(&url_row);
-
-        let path_row = adw::EntryRow::builder()
-            .title(t("Path (relative)"))
-            .text(wd_path.unwrap_or_default())
-            .build();
-        let state_path = Rc::clone(self);
-        path_row.connect_changed(move |row| {
-            state_path.set_webdav_path(row.text().to_string());
-        });
-        webdav_group.add(&path_row);
-
-        let user_row = adw::EntryRow::builder()
-            .title(t("Username"))
-            .text(wd_user.unwrap_or_default())
-            .build();
-        let state_user = Rc::clone(self);
-        user_row.connect_changed(move |row| {
-            state_user.set_webdav_username(row.text().to_string());
-        });
-        webdav_group.add(&user_row);
-
-        let pass_row = adw::PasswordEntryRow::builder()
-            .title(t("Password"))
-            .text(wd_pass.unwrap_or_default())
-            .build();
-        let state_pass = Rc::clone(self);
-        pass_row.connect_changed(move |row| {
-            state_pass.set_webdav_password(row.text().to_string());
-        });
-        webdav_group.add(&pass_row);
-
-        // --- Nextcloud Login Flow v2 ---
-        let nc_login_row = adw::ActionRow::builder()
-            .title(t("Login with Nextcloud"))
-            .activatable(true)
-            .build();
-        nc_login_row.add_suffix(&gtk::Image::from_icon_name("web-browser-symbolic"));
-
-        // Hide user/pass when URL indicates Nextcloud Login Flow was used
-        let current_url = url_row.text().to_string();
-        let is_nc = current_url.contains("remote.php/dav/files");
-        user_row.set_visible(!is_nc);
-        pass_row.set_visible(!is_nc);
-
-        // Also toggle user/pass visibility when URL changes
-        let user_row_for_url = user_row.clone();
-        let pass_row_for_url = pass_row.clone();
-        url_row.connect_changed(move |row| {
-            let url = row.text().to_string();
-            let nc = url.contains("remote.php/dav/files");
-            user_row_for_url.set_visible(!nc);
-            pass_row_for_url.set_visible(!nc);
-        });
-
-        let url_row_for_nc = url_row.clone();
-        let user_row_for_nc = user_row.clone();
-        let pass_row_for_nc = pass_row.clone();
-        let path_row_for_nc = path_row.clone();
-        let state_for_nc = Rc::clone(self);
-        let nc_polling = Rc::new(RefCell::new(false));
-        let nc_polling_for_handler = Rc::clone(&nc_polling);
-
-        nc_login_row.connect_activated(move |row| {
-            let server_url = url_row_for_nc.text().to_string();
-            // Strip Nextcloud WebDAV path to get the base server URL
-            let server_url = if let Some(pos) = server_url.find("/remote.php/") {
-                server_url[..pos].to_string()
-            } else {
-                server_url
-            };
-            if server_url.trim().is_empty() {
-                state_for_nc.show_error(&t("No URL specified."));
-                return;
-            }
-
-            if *nc_polling_for_handler.borrow() {
-                return;
-            }
-            *nc_polling_for_handler.borrow_mut() = true;
-
-            row.set_subtitle(&t("Waiting for browser login…"));
-
-            let state_bg = state_for_nc.clone();
-            let row_clone = row.clone();
-            let url_row_bg = url_row_for_nc.clone();
-            let user_row_bg = user_row_for_nc.clone();
-            let pass_row_bg = pass_row_for_nc.clone();
-            let path_row_bg = path_row_for_nc.clone();
-            let nc_polling_bg = Rc::clone(&nc_polling_for_handler);
-
-            let (init_sender, init_receiver) = std::sync::mpsc::channel();
-            let server_url_clone = server_url.clone();
-            std::thread::spawn(move || {
-                let result = data::initiate_nextcloud_login(&server_url_clone);
-                let _ = init_sender.send(result);
-            });
-
-            glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
-                match init_receiver.try_recv() {
-                    Ok(result) => {
-                        match result {
-                            Ok((login_url, endpoint, token)) => {
-                                // Open browser
-                                let launcher = gtk::UriLauncher::new(&login_url);
-                                launcher.launch(gtk::Window::NONE, gio::Cancellable::NONE, |_| {});
-
-                                // Start polling
-                                let state_poll = state_bg.clone();
-                                let row_poll = row_clone.clone();
-                                let url_row_poll = url_row_bg.clone();
-                                let user_row_poll = user_row_bg.clone();
-                                let pass_row_poll = pass_row_bg.clone();
-                                let path_row_poll = path_row_bg.clone();
-                                let nc_polling_poll = Rc::clone(&nc_polling_bg);
-                                let poll_count = Rc::new(RefCell::new(0u32));
-
-                                glib::timeout_add_local(std::time::Duration::from_secs(1), move || {
-                                    let count = {
-                                        let mut c = poll_count.borrow_mut();
-                                        *c += 1;
-                                        *c
-                                    };
-                                    if count > 120 {
-                                        row_poll.set_subtitle("");
-                                        *nc_polling_poll.borrow_mut() = false;
-                                        state_poll.show_error(&t("Nextcloud login failed: {}").replace("{}", "timeout"));
-                                        return glib::ControlFlow::Break;
-                                    }
-
-                                    let endpoint_c = endpoint.clone();
-                                    let token_c = token.clone();
-                                    let (poll_sender, poll_receiver) = std::sync::mpsc::channel();
-                                    std::thread::spawn(move || {
-                                        let result = data::poll_nextcloud_login(&endpoint_c, &token_c);
-                                        let _ = poll_sender.send(result);
-                                    });
-
-                                    let state_inner = state_poll.clone();
-                                    let row_inner = row_poll.clone();
-                                    let url_row_inner = url_row_poll.clone();
-                                    let user_row_inner = user_row_poll.clone();
-                                    let pass_row_inner = pass_row_poll.clone();
-                                    let path_row_inner = path_row_poll.clone();
-                                    let nc_polling_inner = Rc::clone(&nc_polling_poll);
-                                    glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
-                                        match poll_receiver.try_recv() {
-                                            Ok(result) => {
-                                                match result {
-                                                    Ok(Some((server, login_name, app_password))) => {
-                                                        user_row_inner.set_text(&login_name);
-                                                        pass_row_inner.set_text(&app_password);
-                                                        let webdav_url = format!(
-                                                            "{}/remote.php/dav/files/{}",
-                                                            server.trim_end_matches('/'),
-                                                            login_name
-                                                        );
-                                                        state_inner.set_webdav_url(webdav_url.clone());
-                                                        url_row_inner.set_text(&webdav_url);
-                                                        state_inner.set_webdav_username(login_name.clone());
-                                                        state_inner.set_webdav_password(app_password);
-
-                                                        // The login only yields the account root; without a
-                                                        // file name every write would land on a folder.
-                                                        if path_row_inner.text().trim().is_empty() {
-                                                            path_row_inner.set_text(DEFAULT_WEBDAV_PATH);
-                                                        }
-
-                                                        row_inner.set_subtitle("");
-                                                        *nc_polling_inner.borrow_mut() = false;
-                                                        state_inner.show_info(&t("Nextcloud login successful!"));
-                                                    }
-                                                    Ok(None) => {
-                                                        // Still pending
-                                                    }
-                                                    Err(e) => {
-                                                        row_inner.set_subtitle("");
-                                                        *nc_polling_inner.borrow_mut() = false;
-                                                        state_inner.show_error(&t("Nextcloud login failed: {}").replace("{}", &e.to_string()));
-                                                    }
-                                                }
-                                                glib::ControlFlow::Break
-                                            }
-                                            Err(std::sync::mpsc::TryRecvError::Empty) => glib::ControlFlow::Continue,
-                                            Err(std::sync::mpsc::TryRecvError::Disconnected) => glib::ControlFlow::Break,
-                                        }
-                                    });
-
-                                    glib::ControlFlow::Continue
-                                });
-                            }
-                            Err(e) => {
-                                row_clone.set_subtitle("");
-                                *nc_polling_bg.borrow_mut() = false;
-                                state_bg.show_error(&t("Nextcloud login failed: {}").replace("{}", &e.to_string()));
-                            }
-                        }
-                        glib::ControlFlow::Break
-                    }
-                    Err(std::sync::mpsc::TryRecvError::Empty) => glib::ControlFlow::Continue,
-                    Err(std::sync::mpsc::TryRecvError::Disconnected) => glib::ControlFlow::Break,
-                }
-            });
-        });
-        webdav_group.add(&nc_login_row);
-
-        let check_row = adw::ActionRow::builder()
-            .title(t("Check connection"))
-            .build();
-        let check_button = gtk::Button::builder()
-            .label(t("Check connection"))
-            .valign(gtk::Align::Center)
-            .build();
-        check_button.add_css_class("flat");
-        check_row.add_suffix(&check_button);
-        
-        let state_for_check = Rc::clone(self);
-        check_button.connect_clicked(move |_| {
-            let (_, url, path, user, pass) = state_for_check.get_webdav_prefs();
-            
-            let Some(u) = url else {
-                state_for_check.show_error(&t("No URL specified."));
-                return;
-            };
-            if u.trim().is_empty() {
-                state_for_check.show_error(&t("No URL specified."));
-                return;
-            }
-
-            let state_bg = state_for_check.clone();
-            let (sender, receiver) = std::sync::mpsc::channel();
-            
-            let u_clone = u.clone();
-            let path_clone = path.clone();
-            let user_clone = user.clone();
-            let pass_clone = pass.clone();
-
-            std::thread::spawn(move || {
-                let result = data::test_webdav_connection(&u_clone, path_clone.as_deref(), user_clone.as_deref(), pass_clone.as_deref());
-                let _ = sender.send(result);
-            });
-
-            glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
-                match receiver.try_recv() {
-                    Ok(result) => {
-                        match result {
-                            Ok(_) => state_bg.show_info(&t("Connection successful!")),
-                            Err(e) => {
-                                eprintln!("{}", t("WebDAV Connection Error: {}").replace("{}", &e.to_string()));
-                                state_bg.show_error(&t("Connection failed: {}").replace("{}", &e.to_string()));
-                            }
-                        }
-                        glib::ControlFlow::Break
-                    }
-                    Err(std::sync::mpsc::TryRecvError::Empty) => glib::ControlFlow::Continue,
-                    Err(std::sync::mpsc::TryRecvError::Disconnected) => glib::ControlFlow::Break,
-                }
-            });
-        });
-        webdav_group.add(&check_row);
-
-        // --- Voice Page ---
-        let voice_page = adw::PreferencesPage::builder()
-            .title(t("Voice"))
-            .icon_name("audio-input-microphone-symbolic")
-            .build();
-        dialog.add(&voice_page);
-
-        let voice_group = adw::PreferencesGroup::builder()
-            .title(t("Voice"))
-            .build();
-        voice_page.add(&voice_group);
-
-        let progress_bar = gtk::ProgressBar::builder()
-            .visible(false)
-            .margin_top(6)
-            .margin_bottom(6)
-            .build();
-        voice_group.add(&progress_bar);
-
-        let use_whisper_row = adw::SwitchRow::builder()
-            .title(t("Local Speech Recognition (Whisper)"))
-            .subtitle(t("Downloads a ~480MB model for offline recognition"))
-            .active(self.use_whisper())
-            .build();
-        use_whisper_row.add_prefix(&gtk::Image::from_icon_name("audio-input-microphone-symbolic"));
-        
-        let languages = vec!["auto", "en", "de", "es", "fr", "it", "ja", "zh", "nl", "pl", "pt", "ru", "tr", "sv"];
-        let language_names = [
-            t("Automatic"), t("English"), t("German"), t("Spanish"), t("French"), 
-            t("Italian"), t("Japanese"), t("Chinese"), t("Dutch"), t("Polish"), 
-            t("Portuguese"), t("Russian"), t("Turkish"), t("Swedish")
-        ];
-        let language_names_refs: Vec<&str> = language_names.iter().map(|s| s.as_str()).collect();
-        
-        let language_model = gtk::StringList::new(&language_names_refs);
-        
-        let language_row = adw::ComboRow::builder()
-            .title(t("Recognition Language"))
-            .model(&language_model)
-            .build();
-
-        // Set initial selection
-        let current_lang = self.whisper_language();
-        if let Some(idx) = languages.iter().position(|&l| l == current_lang) {
-            language_row.set_selected(idx as u32);
-        }
-
-        let state_lang = Rc::clone(self);
-        let languages_clone = languages.clone();
-        language_row.connect_selected_notify(move |row| {
-            let idx = row.selected() as usize;
-            if idx < languages_clone.len() {
-                state_lang.set_whisper_language(languages_clone[idx].to_string());
-            }
-        });
-
-        let state_whisper = Rc::clone(self);
-        let pb_whisper = progress_bar.clone();
-        let vb_whisper = voice_btn.clone();
-        let lang_row_clone = language_row.clone();
-        
-        // Disable language selection if whisper is disabled
-        language_row.set_sensitive(self.use_whisper());
-
-        use_whisper_row.connect_active_notify(move |row| {
-            if row.is_active() {
-                state_whisper.set_use_whisper(true, Some(pb_whisper.clone()), Some(row.clone()), vb_whisper.clone());
-                lang_row_clone.set_sensitive(true);
-            } else {
-                state_whisper.set_use_whisper(false, None, None, vb_whisper.clone());
-                lang_row_clone.set_sensitive(false);
-            }
-        });
-        voice_group.add(&use_whisper_row);
-        voice_group.add(&language_row);
 
         // --- About Page ---
         let about_page = adw::PreferencesPage::builder()
@@ -4222,83 +3162,6 @@ impl AppState {
         self.persist_preferences();
     }
 
-    fn set_use_ai_on_new_topic(&self, enabled: bool) {
-        {
-            let mut prefs = self.preferences.borrow_mut();
-            if prefs.use_ai_on_new_topic == enabled {
-                return;
-            }
-            prefs.use_ai_on_new_topic = enabled;
-        }
-
-        self.persist_preferences();
-    }
-
-    fn set_ai_timeout_secs(&self, secs: u64) {
-        let clamped = secs.clamp(5, 120);
-        {
-            let mut prefs = self.preferences.borrow_mut();
-            if prefs.ai_timeout_secs == clamped {
-                return;
-            }
-            prefs.ai_timeout_secs = clamped;
-        }
-        self.persist_preferences();
-    }
-
-    fn set_ollama_url(&self, url: String) {
-        let value = if url.trim().is_empty() { None } else { Some(url) };
-        {
-            let mut prefs = self.preferences.borrow_mut();
-            if prefs.ollama_url == value {
-                return;
-            }
-            prefs.ollama_url = value;
-        }
-        self.persist_preferences();
-    }
-
-    fn set_ollama_model(&self, model: String) {
-        let value = if model.trim().is_empty() { None } else { Some(model) };
-        {
-            let mut prefs = self.preferences.borrow_mut();
-            if prefs.ollama_model == value {
-                return;
-            }
-            prefs.ollama_model = value;
-        }
-        self.persist_preferences();
-    }
-
-    fn set_semantic_enabled(self: &Rc<Self>, enabled: bool) {
-        {
-            let mut prefs = self.preferences.borrow_mut();
-            if prefs.semantic_enabled == enabled {
-                return;
-            }
-            prefs.semantic_enabled = enabled;
-        }
-        self.persist_preferences();
-        if enabled {
-            self.warm_semantic_index();
-        }
-    }
-
-    fn set_embedding_model(&self, model: String) {
-        let value = if model.trim().is_empty() { None } else { Some(model) };
-        {
-            let mut prefs = self.preferences.borrow_mut();
-            if prefs.embedding_model == value {
-                return;
-            }
-            prefs.embedding_model = value;
-        }
-        // Modellwechsel ⇒ anderer Vektorraum: In-Memory-Index verwerfen,
-        // der Sidecar-Cache wird beim nächsten Zugriff neu aufgebaut.
-        *self.embedding_cache.borrow_mut() = None;
-        self.persist_preferences();
-    }
-
     fn handle_add_submission(self: &Rc<Self>, entry: &gtk::Entry) {
         let title_text = entry.text().trim().to_string();
         if title_text.is_empty() {
@@ -4306,7 +3169,6 @@ impl AppState {
             return;
         }
 
-        let use_ai = self.use_ai_on_new_topic();
         // In the "Mein Tag" view, new todos land directly in today's plan.
         let add_to_myday = self.myday_view();
 
@@ -4324,353 +3186,7 @@ impl AppState {
 
         entry.set_text("");
         self.show_info(&t("Task added"));
-
-        if !use_ai {
-            return;
-        }
-
-        let runtime = self.ai_runtime.clone();
-        let original = title_text.clone();
-        let marker_for_update = Some(marker);
-
-        glib::spawn_future_local(clone!(#[weak(rename_to = state)] self, async move {
-            let Some(marker) = marker_for_update.clone() else {
-                return;
-            };
-
-            let (known_projects, known_contexts) = state.collect_ai_tag_hints();
-            let timeout_secs = state.ai_timeout_secs();
-            let ollama_url = state.ollama_url();
-            let ollama_model = state.ollama_model();
-            let original_for_parse = original.clone();
-            let outcome = runtime
-                .spawn(async move {
-                    tokio::time::timeout(
-                        StdDuration::from_secs(timeout_secs),
-                        request_ai_parse(original_for_parse, known_projects, known_contexts, ollama_url, ollama_model),
-                    )
-                    .await
-                })
-                .await;
-
-            let outcome = match outcome {
-                Ok(res) => res,
-                Err(err) => {
-                    state.show_error(&t("AI parsing failed: {}").replace("{}", &err.to_string()));
-                    return;
-                }
-            };
-
-            match outcome {
-                Ok(Ok(parsed)) => {
-                    let mut todo = build_todo_from_ai(&parsed, &original);
-                    // Nur über den Marker auflösen: die Zeilennummer einer eben
-                    // angelegten Aufgabe ist noch unbekannt.
-                    todo.key = data::TodoKey {
-                        line_index: usize::MAX,
-                        marker: Some(marker.clone()),
-                    };
-                    // Keep the just-set myday plan; the AI rewrite would
-                    // otherwise drop the token on full re-render.
-                    if add_to_myday {
-                        todo.myday = Some(Local::now().date_naive());
-                    }
-
-                    state.submit(data::PendingOp::Update { item: todo });
-                    state.mark_recently_updated(marker.clone());
-                    state.show_info(&t("Changes from file applied"));
-                }
-                Ok(Err(err)) => {
-                    state.show_error(&t("AI parsing failed: {}").replace("{}", &err.to_string()));
-                }
-                Err(_) => {
-                    state.show_error(&t("AI timed out. Added without AI."));
-                }
-            }
-        }));
     }
-
-    fn set_use_whisper(self: &Rc<Self>, use_whisper: bool, progress_bar: Option<gtk::ProgressBar>, switch_row: Option<adw::SwitchRow>, voice_btn: Option<gtk::Button>) {
-        {
-            let mut prefs = self.preferences.borrow_mut();
-            if prefs.use_whisper == use_whisper {
-                return;
-            }
-            prefs.use_whisper = use_whisper;
-        }
-        self.persist_preferences();
-
-        if let Some(btn) = voice_btn {
-            btn.set_visible(use_whisper);
-        }
-
-        if use_whisper {
-            self.ensure_whisper_model(progress_bar, switch_row);
-        } else {
-            let path = self.whisper_model_path();
-            if path.exists() {
-                let _ = fs::remove_file(path);
-            }
-        }
-    }
-
-    fn ensure_whisper_model(self: &Rc<Self>, progress_bar: Option<gtk::ProgressBar>, switch_row: Option<adw::SwitchRow>) {
-        let path = self.whisper_model_path();
-        if path.exists() {
-            // Basic integrity check: size should be around 480MB
-            if let Ok(meta) = fs::metadata(&path)
-                && meta.len() > 450 * 1024 * 1024 {
-                    if let Some(row) = &switch_row {
-                        row.set_sensitive(true);
-                    }
-                    return;
-                }
-            let _ = fs::remove_file(&path);
-        }
-
-        if let Some(pb) = &progress_bar {
-            pb.set_visible(true);
-            pb.set_fraction(0.0);
-        }
-
-        if let Some(row) = &switch_row {
-            row.set_sensitive(false);
-        }
-
-        self.show_info(&t("Downloading voice model…"));
-
-        let state = Rc::clone(self);
-        let (sender, receiver) = std::sync::mpsc::channel();
-        
-        std::thread::spawn(move || {
-            let url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin";
-            let client = reqwest::blocking::Client::new();
-            let mut response = match client.get(url).send() {
-                Ok(r) => r,
-                Err(e) => {
-                    let _ = sender.send(Err(e.to_string()));
-                    return;
-                }
-            };
-
-            if !response.status().is_success() {
-                let _ = sender.send(Err(format!("HTTP {}", response.status())));
-                return;
-            }
-
-            let total_size = response.content_length().unwrap_or(0);
-            let mut downloaded = 0;
-            let mut buffer = [0; 32768]; // 32KB buffer
-            let mut last_reported_progress = 0.0;
-            
-            if let Some(parent) = path.parent() {
-                let _ = fs::create_dir_all(parent);
-            }
-
-            let mut file = match fs::File::create(&path) {
-                Ok(f) => f,
-                Err(e) => {
-                    let _ = sender.send(Err(e.to_string()));
-                    return;
-                }
-            };
-
-            use std::io::Write;
-            loop {
-                match response.read(&mut buffer) {
-                    Ok(0) => break,
-                    Ok(n) => {
-                        if let Err(e) = file.write_all(&buffer[..n]) {
-                            let _ = sender.send(Err(e.to_string()));
-                            return;
-                        }
-                        downloaded += n as u64;
-                        if total_size > 0 {
-                            let progress = downloaded as f64 / total_size as f64;
-                            // Only report progress if it changed by at least 0.1% or if we are done
-                            if progress - last_reported_progress >= 0.005 || progress >= 1.0 {
-                                let _ = sender.send(Ok(progress));
-                                last_reported_progress = progress;
-                            }
-                        }
-                    }
-                    Err(e) => {
-                        let _ = sender.send(Err(e.to_string()));
-                        return;
-                    }
-                }
-            }
-            let _ = sender.send(Ok(1.0));
-        });
-
-        let pb_clone = progress_bar.clone();
-        let row_clone = switch_row.clone();
-        glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
-            match receiver.try_recv() {
-                Ok(Ok(fraction)) => {
-                    if let Some(pb) = &pb_clone {
-                        pb.set_fraction(fraction);
-                    }
-                    if fraction >= 1.0 {
-                        state.show_info(&t("Voice model downloaded successfully"));
-                        if let Some(pb) = &pb_clone {
-                            pb.set_visible(false);
-                        }
-                        if let Some(row) = &row_clone {
-                            row.set_sensitive(true);
-                        }
-                        return glib::ControlFlow::Break;
-                    }
-                    glib::ControlFlow::Continue
-                }
-                Ok(Err(e)) => {
-                    state.show_error(&format!("{}: {}", t("Error downloading model"), e));
-                    if let Some(pb) = &pb_clone {
-                        pb.set_visible(false);
-                    }
-                    if let Some(row) = &row_clone {
-                        row.set_sensitive(true);
-                        row.set_active(false);
-                    }
-                    // Reset preference if download failed
-                    {
-                        let mut prefs = state.preferences.borrow_mut();
-                        prefs.use_whisper = false;
-                    }
-                    state.persist_preferences();
-                    glib::ControlFlow::Break
-                }
-                Err(std::sync::mpsc::TryRecvError::Empty) => glib::ControlFlow::Continue,
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => glib::ControlFlow::Break,
-            }
-        });
-    }
-
-    fn set_whisper_language(&self, language: String) {
-        {
-            let mut prefs = self.preferences.borrow_mut();
-            if prefs.whisper_language == language {
-                return;
-            }
-            prefs.whisper_language = language;
-        }
-        self.persist_preferences();
-    }
-
-    fn set_use_webdav(&self, use_webdav: bool) {
-        {
-            let mut prefs = self.preferences.borrow_mut();
-            if prefs.use_webdav == use_webdav {
-                return;
-            }
-            prefs.use_webdav = use_webdav;
-        }
-        self.persist_preferences();
-        
-        if use_webdav {
-            let (_, url, path, user, pass) = self.get_webdav_prefs();
-            if let Some(u) = url {
-                data::set_backend_config(data::BackendConfig::WebDav {
-                    url: u,
-                    path,
-                    username: user,
-                    password: pass,
-                });
-            }
-        } else {
-            let path = data::todo_path();
-            data::set_backend_config(data::BackendConfig::Local(path));
-        }
-
-        if let Err(err) = self.reload() {
-             self.show_error(&t("Could not load data: {}").replace("{}", &err.to_string()));
-        }
-    }
-
-    fn set_webdav_url(&self, url: String) {
-        {
-            let mut prefs = self.preferences.borrow_mut();
-            prefs.webdav_url = Some(url.clone());
-        }
-        self.persist_preferences();
-        
-        let (use_webdav, _, path, user, pass) = self.get_webdav_prefs();
-        if use_webdav {
-             data::set_backend_config(data::BackendConfig::WebDav {
-                url,
-                path,
-                username: user,
-                password: pass,
-            });
-        }
-    }
-
-    fn set_webdav_path(&self, path: String) {
-        // An empty field means "not configured" — storing Some("") would only
-        // append a slash to the URL and silently target the parent folder.
-        let trimmed = path.trim();
-        let normalized = (!trimmed.is_empty()).then(|| trimmed.to_string());
-        {
-            let mut prefs = self.preferences.borrow_mut();
-            prefs.webdav_path = normalized.clone();
-        }
-        self.persist_preferences();
-        
-        let (use_webdav, url, _, user, pass) = self.get_webdav_prefs();
-        if use_webdav
-            && let Some(u) = url {
-                data::set_backend_config(data::BackendConfig::WebDav {
-                    url: u,
-                    path: normalized,
-                    username: user,
-                    password: pass,
-                });
-            }
-    }
-
-    fn set_webdav_username(&self, username: String) {
-        {
-            let mut prefs = self.preferences.borrow_mut();
-            prefs.webdav_username = Some(username.clone());
-        }
-        self.persist_preferences();
-
-        let (use_webdav, url, path, _, pass) = self.get_webdav_prefs();
-        if use_webdav
-            && let Some(u) = url {
-                data::set_backend_config(data::BackendConfig::WebDav {
-                    url: u,
-                    path,
-                    username: Some(username),
-                    password: pass,
-                });
-            }
-    }
-
-    fn set_webdav_password(&self, password: String) {
-        {
-            let mut prefs = self.preferences.borrow_mut();
-            prefs.webdav_password = Some(password.clone());
-        }
-        self.persist_preferences();
-
-        let (use_webdav, url, path, user, _) = self.get_webdav_prefs();
-        if use_webdav
-            && let Some(u) = url {
-                data::set_backend_config(data::BackendConfig::WebDav {
-                    url: u,
-                    path,
-                    username: user,
-                    password: Some(password),
-                });
-            }
-    }
-
-    fn get_webdav_prefs(&self) -> (bool, Option<String>, Option<String>, Option<String>, Option<String>) {
-        let prefs = self.preferences.borrow();
-        (prefs.use_webdav, prefs.webdav_url.clone(), prefs.webdav_path.clone(), prefs.webdav_username.clone(), prefs.webdav_password.clone())
-    }
-
 
     fn set_sort_mode(&self, mode: SortMode) {
         {
@@ -5143,203 +3659,6 @@ impl AppState {
             item: updated.clone(),
         });
         self.show_undo_toast(&t("Updated: {}").replace("{}", &updated.title));
-    }
-
-    fn toggle_recording(self: &Rc<Self>, voice_btn: &gtk::Button, entry: &gtk::Entry) {
-        if self.is_recording.load(AtomicOrdering::SeqCst) {
-            self.is_recording.store(false, AtomicOrdering::SeqCst);
-            voice_btn.remove_css_class("destructive-action");
-            voice_btn.set_icon_name("audio-input-microphone-symbolic");
-            return;
-        }
-
-        let model_path = self.whisper_model_path();
-        if !model_path.exists() {
-            self.show_error(&t("Speech model not found. Please enable it in the settings."));
-            return;
-        }
-
-        self.is_recording.store(true, AtomicOrdering::SeqCst);
-        voice_btn.add_css_class("destructive-action");
-        voice_btn.set_icon_name("media-record-symbolic");
-
-        let is_recording = self.is_recording.clone();
-        let (sender, receiver) = std::sync::mpsc::channel::<VoiceMsg>();
-        
-        {
-            let state_clone = Rc::clone(self);
-            let voice_btn_clone = voice_btn.clone();
-            let entry_clone = entry.clone();
-            
-            glib::timeout_add_local(std::time::Duration::from_millis(100), move || {
-                let mut finished = false;
-                while let Ok(msg) = receiver.try_recv() {
-                    match msg {
-                        VoiceMsg::Error(e) => {
-                            state_clone.show_error(&e);
-                            voice_btn_clone.remove_css_class("destructive-action");
-                            voice_btn_clone.remove_css_class("pulse");
-                            voice_btn_clone.set_icon_name("audio-input-microphone-symbolic");
-                            state_clone.is_recording.store(false, AtomicOrdering::SeqCst);
-                            finished = true;
-                        }
-                        VoiceMsg::Transcription(text) => {
-                            let current = entry_clone.text();
-                            if current.is_empty() {
-                                entry_clone.set_text(&text);
-                            } else {
-                                entry_clone.set_text(&format!("{} {}", current, text));
-                            }
-                        }
-                        VoiceMsg::Transcribing => {
-                            voice_btn_clone.remove_css_class("destructive-action");
-                            voice_btn_clone.add_css_class("pulse");
-                            voice_btn_clone.set_icon_name("audio-input-microphone-symbolic");
-                        }
-                        VoiceMsg::Finished => {
-                            voice_btn_clone.remove_css_class("destructive-action");
-                            voice_btn_clone.remove_css_class("pulse");
-                            voice_btn_clone.set_icon_name("audio-input-microphone-symbolic");
-                            state_clone.is_recording.store(false, AtomicOrdering::SeqCst);
-                            finished = true;
-                        }
-                    }
-                }
-                if finished {
-                    glib::ControlFlow::Break
-                } else {
-                    glib::ControlFlow::Continue
-                }
-            });
-        }
-
-        let language = self.whisper_language();
-
-        std::thread::spawn(move || {
-            let host = cpal::default_host();
-            let device = match host.default_input_device() {
-                Some(d) => d,
-                None => {
-                    let _ = sender.send(VoiceMsg::Error("No input device found".to_string()));
-                    return;
-                }
-            };
-
-            let config = match device.default_input_config() {
-                Ok(c) => c,
-                Err(e) => {
-                    let _ = sender.send(VoiceMsg::Error(format!("Input config error: {}", e)));
-                    return;
-                }
-            };
-
-            let audio_data = Arc::new(Mutex::new(Vec::new()));
-            let audio_data_clone = audio_data.clone();
-
-            let stream = match device.build_input_stream(
-                &config.clone().into(),
-                move |data: &[f32], _: &cpal::InputCallbackInfo| {
-                    let mut buffer = audio_data_clone.lock().unwrap();
-                    buffer.extend_from_slice(data);
-                },
-                |_| {},
-                None,
-            ) {
-                Ok(s) => s,
-                Err(e) => {
-                    let _ = sender.send(VoiceMsg::Error(format!("Stream error: {}", e)));
-                    return;
-                }
-            };
-
-            if let Err(e) = stream.play() {
-                let _ = sender.send(VoiceMsg::Error(format!("Stream play error: {}", e)));
-                return;
-            }
-
-            while is_recording.load(AtomicOrdering::SeqCst) {
-                std::thread::sleep(std::time::Duration::from_millis(100));
-            }
-
-            drop(stream);
-
-            let samples = audio_data.lock().unwrap().clone();
-            if samples.is_empty() {
-                let _ = sender.send(VoiceMsg::Finished);
-                return;
-            }
-
-            // Convert to mono if necessary
-            let channels = config.channels() as usize;
-            let mono_samples = if channels > 1 {
-                let mut mono = Vec::with_capacity(samples.len() / channels);
-                for chunk in samples.chunks_exact(channels) {
-                    let sum: f32 = chunk.iter().sum();
-                    mono.push(sum / channels as f32);
-                }
-                mono
-            } else {
-                samples
-            };
-
-            // Resample to 16kHz if necessary (Whisper requirement)
-            let sample_rate = config.sample_rate().0;
-            let samples_16k = if sample_rate != 16000 {
-                let mut resampled = Vec::new();
-                let ratio = sample_rate as f32 / 16000.0;
-                let mut i = 0.0;
-                while i < mono_samples.len() as f32 {
-                    resampled.push(mono_samples[i as usize]);
-                    i += ratio;
-                }
-                resampled
-            } else {
-                mono_samples
-            };
-
-            println!("Starting transcription ({} samples, {}Hz, language: {})", samples_16k.len(), sample_rate, language);
-            let _ = sender.send(VoiceMsg::Transcribing);
-
-            let ctx = match WhisperContext::new_with_params(
-                &model_path,
-                WhisperContextParameters::default(),
-            ) {
-                Ok(c) => c,
-                Err(e) => {
-                    let _ = sender.send(VoiceMsg::Error(format!("Whisper error: {}", e)));
-                    return;
-                }
-            };
-
-            let mut params = FullParams::new(SamplingStrategy::Greedy { best_of: 1 });
-            params.set_n_threads(4);
-            if language != "auto" {
-                params.set_language(Some(&language));
-            } else {
-                params.set_language(None);
-            }
-
-            let mut state_whisper = ctx.create_state().expect("failed to create state");
-            if let Err(e) = state_whisper.full(params, &samples_16k) {
-                let _ = sender.send(VoiceMsg::Error(format!("Transcription error: {}", e)));
-                return;
-            }
-
-            let num_segments = state_whisper.full_n_segments();
-            let mut result_text = String::new();
-            for i in 0..num_segments {
-                if let Some(segment) = state_whisper.get_segment(i)
-                    && let Ok(text) = segment.to_str_lossy() {
-                        result_text.push_str(&text);
-                    }
-            }
-
-            let final_text = result_text.trim().to_string();
-            if !final_text.is_empty() {
-                let _ = sender.send(VoiceMsg::Transcription(final_text));
-            }
-            let _ = sender.send(VoiceMsg::Finished);
-        });
     }
 
     fn open_entry_at(self: &Rc<Self>, position: u32) {
@@ -6655,210 +4974,6 @@ fn format_metadata(item: &TodoItem) -> String {
     }
 
     parts.join(" • ")
-}
-
-/// Interpret a `project`/`context` value returned by the model. The prompt asks
-/// for one tag per field, so a plain value stays a single name even when it
-/// contains spaces (`Big Project`); only an explicitly prefixed list
-/// (`+haushalt +urlaub`) is split into several tags.
-fn split_ai_tags(raw: &str, prefix: char) -> Vec<String> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return Vec::new();
-    }
-    let prefixed = trimmed.starts_with(prefix)
-        || trimmed
-            .split_whitespace()
-            .any(|token| token.starts_with(prefix));
-    if prefixed {
-        data::split_tag_input(trimmed, prefix)
-    } else {
-        vec![trimmed.to_string()]
-    }
-}
-
-/// Snap a model-supplied tag onto an existing one when it only differs in case.
-fn match_known_tag(name: &str, known: &[String]) -> String {
-    known
-        .iter()
-        .find(|existing| existing.to_lowercase() == name.to_lowercase())
-        .cloned()
-        .unwrap_or_else(|| name.to_string())
-}
-
-fn build_todo_from_ai(parsed: &AiParseResult, original_text: &str) -> data::TodoItem {
-    let title = parsed
-        .title
-        .as_deref()
-        .unwrap_or(original_text)
-        .trim()
-        .to_string();
-
-    let contexts: Vec<String> = parsed
-        .context
-        .as_deref()
-        .map(|c| split_ai_tags(c, '@'))
-        .unwrap_or_default();
-
-    let projects: Vec<String> = parsed
-        .project
-        .as_deref()
-        .map(|p| split_ai_tags(p, '+'))
-        .unwrap_or_default();
-
-    // Always use original input text as note
-    let note = Some(original_text.trim().to_string());
-
-    let due = parsed
-        .due
-        .as_deref()
-        .and_then(|d| NaiveDateTime::parse_from_str(d, "%Y-%m-%dT%H:%M").ok())
-        .or_else(|| {
-            parsed
-                .due
-                .as_deref()
-                .and_then(|d| NaiveDate::parse_from_str(d, "%Y-%m-%d").ok())
-                .map(|date| NaiveDateTime::new(date, DEFAULT_DUE_TIME))
-        })
-        .unwrap_or_else(|| {
-            let today = Local::now().date_naive();
-            NaiveDateTime::new(today, DEFAULT_DUE_TIME)
-        });
-
-    data::TodoItem {
-        key: data::TodoKey {
-            line_index: 0,
-            marker: None,
-        },
-        title,
-        projects,
-        contexts,
-        due: Some(due),
-        myday: None,
-        reference: None,
-        recurrence: None,
-        note,
-        done: false,
-    }
-}
-
-async fn request_ai_parse(
-    text: String,
-    known_projects: Vec<String>,
-    known_contexts: Vec<String>,
-    ollama_url: String,
-    ollama_model: String,
-) -> Result<AiParseResult> {
-    let chat_url = format!("{}/api/chat", ollama_url.trim_end_matches('/'));
-
-    let projects_str = if known_projects.is_empty() {
-        String::new()
-    } else {
-        format!("Existing projects: {}", known_projects.join(", "))
-    };
-    let contexts_str = if known_contexts.is_empty() {
-        String::new()
-    } else {
-        format!("Existing contexts: {}", known_contexts.join(", "))
-    };
-    let history_hint = if !projects_str.is_empty() || !contexts_str.is_empty() {
-        let parts: Vec<&str> = [projects_str.as_str(), contexts_str.as_str()]
-            .into_iter()
-            .filter(|s| !s.is_empty())
-            .collect();
-        // Hard constraint: the model must reuse an existing tag whenever one
-        // fits, so that similar inputs land on the same project/context instead
-        // of inventing a fresh tag each time.
-        format!(
-            "{}. \
-             You MUST choose `project` and `context` from these existing lists whenever a listed tag reasonably fits the task. \
-             Reuse the closest existing tag instead of inventing a synonym. \
-             Only create a new tag if NONE of the existing ones fits; in that case prefer leaving `project` empty over guessing. ",
-            parts.join(". ")
-        )
-    } else {
-        String::new()
-    };
-
-    let system_prompt = format!(
-        concat!(
-            "Parse todo items. Today: {}. {}",
-            "TASK: Extract structured data from input. ",
-            "OUTPUT JSON: {{\"title\": str, \"due\": \"YYYY-MM-DD\"|null, \"context\": str, \"project\": str}} ",
-            "FIELDS: `context` = the place or mode where the task happens (e.g. einkaufen, Garten, Computer, Keller). ",
-            "`project` = the topic/area the task belongs to, describing what it is about (e.g. Haushalt, Urlaub, Familie). ",
-            "`context` and `project` MUST NOT be the same word. ",
-            "RULES: JSON only. Keep input language. German tags. Assign context and (when a fitting tag exists) project. Match existing tag case exactly. ",
-            "Example: 'Kaufe morgen Milch' -> {{\"title\": \"Kaufe Milch\", \"due\": \"2026-01-18\", \"context\": \"einkaufen\", \"project\": \"haushalt\"}}"
-        ),
-        Local::now().format("%A, %Y-%m-%d"),
-        history_hint
-    );
-
-    let payload = serde_json::json!({
-        "model": ollama_model,
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": text},
-        ],
-        "stream": false,
-        "format": "json",
-        // Deterministic sampling so identical inputs yield identical tags and the
-        // model sticks to the instructed existing-tag reuse.
-        "options": {
-            "temperature": 0.0,
-            "top_p": 0.9,
-        },
-    });
-
-    let client = reqwest::Client::new();
-    let resp = client.post(chat_url).json(&payload).send().await?;
-    let status = resp.status();
-    let body = resp.text().await?;
-
-    if !status.is_success() {
-        return Err(anyhow!(format!("HTTP {}: {}", status, body)));
-    }
-
-    let envelope: AiChatResponse = serde_json::from_str(&body)
-        .map_err(|e| anyhow!(format!("Parse response failed: {e}; body: {body}")))?;
-
-    let mut raw = envelope.message.content.trim().to_string();
-    if raw.starts_with("```") {
-        raw = raw
-            .trim_start_matches("```json")
-            .trim_start_matches("```")
-            .trim_end_matches("```")
-            .trim()
-            .to_string();
-    }
-
-    let mut parsed: AiParseResult = serde_json::from_str(&raw)
-        .map_err(|e| anyhow!(format!("Parse JSON failed: {e}; raw: {raw}")))?;
-
-    // Normalize tag case to match existing tags
-    if let Some(ref project) = parsed.project {
-        let normalized_projects: Vec<String> = split_ai_tags(project, '+')
-            .into_iter()
-            .map(|p| match_known_tag(&p, &known_projects))
-            .collect();
-        parsed.project = Some(normalized_projects.iter()
-            .map(|p| format!("+{}", p))
-            .collect::<Vec<_>>()
-            .join(" "));
-    }
-    if let Some(ref context) = parsed.context {
-        let normalized_contexts: Vec<String> = split_ai_tags(context, '@')
-            .into_iter()
-            .map(|c| match_known_tag(&c, &known_contexts))
-            .collect();
-        parsed.context = Some(normalized_contexts.iter()
-            .map(|c| format!("@{}", c))
-            .collect::<Vec<_>>()
-            .join(" "));
-    }
-
-    Ok(parsed)
 }
 
 #[cfg(test)]
