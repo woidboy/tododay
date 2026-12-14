@@ -1,0 +1,51 @@
+id: io.github.woidboy.Tododay
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: tododay
+# Keep the translations in the app instead of a partially installed locale
+# extension, so --language <lang> works for every language.
+separate-locales: false
+
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # No network and no home folder: the to-do file is opened through the
+  # file chooser portal (e.g. a file in your Nextcloud or Syncthing folder).
+
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/tododay/cargo
+
+modules:
+  - name: tododay
+    buildsystem: meson
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - target
+          - _build
+          - build
+          - .flatpak-builder
+          - repo
+      # Crates for the offline build. After changing Cargo.lock, regenerate with
+      # flatpak-cargo-generator (github.com/flatpak/flatpak-builder-tools):
+      #   flatpak-cargo-generator.py Cargo.lock -o build-aux/flatpak/cargo-sources.json
+      - cargo-sources.json
+      - type: shell
+        commands:
+          - mkdir -p .cargo
+          - |
+            cat <<EOT > .cargo/config.toml
+            [source.crates-io]
+            replace-with = "vendored-sources"
+
+            [source.vendored-sources]
+            directory = "cargo/vendor"
+            EOT

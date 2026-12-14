@@ -7,7 +7,7 @@ use std::env;
 use std::fs;
 use std::path::Path;
 
-pub const GITHUB_NEW_ISSUE_URL: &str = "https://github.com/woidboy/Tododay/issues/new";
+pub const GITHUB_NEW_ISSUE_URL: &str = "https://github.com/woidboy/tododay/issues/new";
 
 /// Systemangaben unter dem Feedback-Text, je eine Zeile `Name: Wert`.
 /// `client` ist z. B. "Desktop" oder "CLI"; `extra` hängt GUI-spezifische
@@ -89,7 +89,7 @@ mod tests {
     fn urls_carry_body_with_system_info() {
         let info = "Tododay: 1.0.0\nClient: CLI (native)";
         let gh = github_url(info);
-        assert!(gh.starts_with("https://github.com/woidboy/Tododay/issues/new?body="));
+        assert!(gh.starts_with("https://github.com/woidboy/tododay/issues/new?body="));
         assert!(gh.contains("Client%3A%20CLI%20%28native%29"));
     }
 

@@ -58,30 +58,40 @@ Tododay itself does not talk to any server. Sync the folder instead:
 Changes made on another device show up as soon as the client has synced the file. If two devices
 change it at the same moment, Tododay notices the conflict and asks what to keep.
 
-## Install and build
+## Build and run with Flatpak
 
-### Flatpak (recommended, also on the phone)
-
-```bash
-flatpak install --user flathub org.gnome.Sdk//51 org.gnome.Platform//51 \
+```sh
+flatpak install flathub org.gnome.Sdk//51 org.gnome.Platform//51 \
   org.freedesktop.Sdk.Extension.rust-stable//26.08
-./build_flatpak.sh            # build + install for the current user
-./build_flatpak.sh --bundle   # also writes tododay.flatpak to copy onto a phone
+flatpak-builder --user --install --force-clean _build build-aux/flatpak/io.github.woidboy.Tododay.yml
+flatpak run io.github.woidboy.Tododay
 ```
 
-To build for a phone with an ARM processor, run `build_flatpak.sh` on the phone itself, or add
-`--arch=aarch64` to the `flatpak-builder` call (cross-building needs QEMU).
-After changing dependencies, regenerate `generated-sources.json` with
+**For a phone:** every push to GitHub builds an aarch64 bundle (Actions → the run →
+Artifacts → `tododay-aarch64.flatpak`). Copy it to the phone and install it with
+`flatpak install --user tododay-aarch64.flatpak`. You can also run the `flatpak-builder` command
+above on the phone itself.
+
+After changing Rust dependencies (`Cargo.lock`), regenerate
+`build-aux/flatpak/cargo-sources.json` with
 [flatpak-cargo-generator](https://github.com/flatpak/flatpak-builder-tools/tree/master/cargo).
 
-### From source
+## Build from source
 
-Requirements: Rust (edition 2024), GTK 4 and libadwaita development files
-(`libgtk-4-dev libadwaita-1-dev`), and `gettext` for the translations.
+Requirements: Meson, Rust (edition 2024), GTK 4 and libadwaita development files
+(`libgtk-4-dev libadwaita-1-dev`), and `gettext`.
 
-```bash
+```sh
+meson setup _build
+meson compile -C _build
+meson test -C _build        # desktop/metainfo validation and cargo test
+meson install -C _build
+```
+
+For quick development runs, Cargo works directly:
+
+```sh
 cargo run -p tododay-gui -- --database ~/Nextcloud/todos.md
-cargo run -p tododay-cli -- list --sort date --due week
 cargo test --workspace
 ```
 
@@ -103,4 +113,4 @@ Tododay is a fork of [Reinschrift](https://github.com/danst0/ReinschriftTodo) by
 The fork keeps the plain-text format and My Day, drops WebDAV, voice input and AI features, and
 adds the phone layout and project colors.
 
-Licensed under the GNU General Public License v3.0 or later. See [LICENSE](LICENSE).
+Licensed under the GNU General Public License v3.0 or later. See [COPYING](COPYING).

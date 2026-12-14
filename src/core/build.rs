@@ -10,7 +10,8 @@ use std::process::Command;
 /// <prefix>/share/locale — siehe core/src/i18n.rs.
 fn main() {
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
-    let po_dir = manifest_dir.parent().unwrap().join("po");
+    // src/core -> repository root
+    let po_dir = manifest_dir.join("../../po");
     let locale_root = PathBuf::from(env::var("OUT_DIR").unwrap()).join("locale");
 
     println!(

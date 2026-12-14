@@ -3177,18 +3177,18 @@ impl AppState {
 
         let site_row = adw::ActionRow::builder()
             .title(t("Website"))
-            .subtitle("https://github.com/woidboy/Tododay")
+            .subtitle("https://github.com/woidboy/tododay")
             .activatable(true)
             .build();
         site_row.connect_activated(|_| {
-            let launcher = gtk::FileLauncher::new(Some(&gio::File::for_uri("https://github.com/woidboy/Tododay")));
+            let launcher = gtk::FileLauncher::new(Some(&gio::File::for_uri("https://github.com/woidboy/tododay")));
             launcher.launch(None::<&gtk::Window>, gio::Cancellable::NONE, |_| {});
         });
         info_group.add(&site_row);
 
         let github_row = adw::ActionRow::builder()
             .title(t("Feedback on GitHub"))
-            .subtitle("github.com/woidboy/Tododay/issues")
+            .subtitle("github.com/woidboy/tododay/issues")
             .activatable(true)
             .build();
         github_row.connect_activated(|_| launch_uri(&feedback::github_url(&feedback_system_info())));

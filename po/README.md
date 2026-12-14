@@ -22,7 +22,7 @@ Mit [`xtr`](https://crates.io/crates/xtr) (gettext-Extraktor für Rust):
 cargo install xtr
 
 # Aus dem Repo-Root; extrahiert t!/gettext-Aufrufe aus allen Crates
-xtr core/src/lib.rs gui/src/main.rs cli/src/main.rs \
+xtr src/core/src/lib.rs src/gui/src/main.rs src/cli/src/main.rs \
     --default-domain tododay \
     --copyright-holder "Daniel Dumke and the Tododay contributors" \
     --package-name tododay \
@@ -63,15 +63,15 @@ msginit --locale=<lang> --input=po/tododay.pot --output=po/<lang>.po
 ```
 
 Danach `<lang>` in `po/LINGUAS` und in `KNOWN_LANGS`
-(`core/src/i18n.rs`) eintragen.
+(`src/core/src/i18n.rs`) eintragen.
 
 ## Wie die Kataloge geladen werden
 
-- **Flatpak:** `/app/share/locale` (das Manifest `io.github.woidboy.Tododay.yml`
-  kompiliert die .po-Dateien beim Build per `msgfmt`)
+- **Flatpak:** `/app/share/locale` (Meson kompiliert die .po-Dateien beim Build,
+  `po/meson.build`)
 - **Installierte Builds (z. B. AUR):** `<prefix>/share/locale` relativ zur
   Binärdatei bzw. `/usr/share/locale`
-- **Entwicklung/Tests (`cargo run`, `cargo test`):** `core/build.rs`
+- **Entwicklung/Tests (`cargo run`, `cargo test`):** `src/core/build.rs`
   kompiliert `po/*.po` automatisch nach `OUT_DIR/locale` — dafür müssen die
   gettext-Werkzeuge (`msgfmt`) installiert sein
 - Übersteuerung für Sonderfälle: Umgebungsvariable `TODODAY_LOCALEDIR`

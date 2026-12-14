@@ -26,9 +26,23 @@
     <color type="primary" scheme_preference="light">#99c1f1</color>
     <color type="primary" scheme_preference="dark">#1a5fb4</color>
   </branding>
-  <url type="homepage">https://github.com/woidboy/Tododay</url>
-  <url type="vcs-browser">https://github.com/woidboy/Tododay</url>
-  <url type="bugtracker">https://github.com/woidboy/Tododay/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>All tasks with project colors</caption>
+      <image>https://raw.githubusercontent.com/woidboy/tododay/main/screenshots/phone-all-tasks.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Planning My Day</caption>
+      <image>https://raw.githubusercontent.com/woidboy/tododay/main/screenshots/phone-my-day.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>On the desktop</caption>
+      <image>https://raw.githubusercontent.com/woidboy/tododay/main/screenshots/desktop.png</image>
+    </screenshot>
+  </screenshots>
+  <url type="homepage">https://github.com/woidboy/tododay</url>
+  <url type="vcs-browser">https://github.com/woidboy/tododay</url>
+  <url type="bugtracker">https://github.com/woidboy/tododay/issues</url>
   <developer id="io.github.woidboy">
     <name>woidboy</name>
   </developer>

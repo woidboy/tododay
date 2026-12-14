@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: tododay\n"
-"Report-Msgid-Bugs-To: https://github.com/woidboy/Tododay/issues\n"
+"Report-Msgid-Bugs-To: https://github.com/woidboy/tododay/issues\n"
 "POT-Creation-Date: 2026-06-07 12:00+0200\n"
 "Language: es\n"
 "Language-Team: Spanish\n"

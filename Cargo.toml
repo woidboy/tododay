@@ -1,5 +1,5 @@
 [workspace]
-members = ["core", "gui", "cli"]
+members = ["src/core", "src/gui", "src/cli"]
 resolver = "3"
 
 [workspace.package]

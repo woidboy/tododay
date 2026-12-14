@@ -11,43 +11,36 @@ Markdown file (format: see README.md). Syncing between devices is left to extern
 - **Desktop/phone app**: Rust + GTK 4 + libadwaita (GNOME 51 runtime), adaptive layout
 - **CLI**: `tododay-cli`, same file and preferences as the app
 
-## Structure (Cargo workspace)
+## Structure
+
+Same layout as the author's other GNOME apps (e.g. Paperlight): Meson on top, the Rust code
+is a Cargo workspace under `src/`.
 
 ```
-core/   tododay-core — shared library
-  src/types.rs        TodoItem, TodoKey
-  src/config.rs       BackendConfig (local file), todo path
-  src/storage.rs      read/write with fingerprints for conflict detection
-  src/parser.rs       parse_line, extract_title
-  src/renderer.rs     render_line, rewrite_line, rewrite_due
-  src/todo.rs         business logic (load, toggle, add, delete, My Day, recurrence)
-  src/pending.rs      write journal: changes shown before they are stored
-  src/conflict.rs     concurrent-change detection
-  src/undo.rs         undo stack
-  src/filter.rs       TodoFilter / DueRange
-  src/search.rs       SearchQuery / SearchMatch
-  src/sorting.rs      SortMode
-  src/colors.rs       project color palette + stable color per project
-  src/reminders.rs    due-date reminders
-  src/preferences.rs  ~/.config/tododay/preferences.json
-  src/i18n.rs         gettext, domain "tododay"
-  src/feedback.rs     prefilled GitHub issue link
-gui/    tododay-gui — binary `tododay`
-  src/main.rs         entry point (--database, --language)
-  src/ui.rs           all UI code
-cli/    tododay-cli — binary `tododay-cli` (clap)
-po/     translations (tododay.pot, de/es/fr/ja/sv.po)
-icon/   app icon (scalable + symbolic)
+meson.build                     project, version, subdirs
+build-aux/flatpak/              Flatpak manifest + cargo-sources.json (offline crates)
+data/                           desktop file, metainfo, icons (hicolor), validation tests
+po/                             translations (tododay.pot, de/es/fr/ja/sv.po, LINGUAS)
+src/meson.build                 runs cargo, installs `tododay` and `tododay-cli`
+src/core/   tododay-core        shared library
+  types.rs, parser.rs, renderer.rs   task line format
+  todo.rs        business logic (load, toggle, add, delete, My Day, recurrence)
+  storage.rs, conflict.rs, pending.rs   local file I/O, conflict detection, write journal
+  filter.rs, search.rs, sorting.rs, colors.rs, reminders.rs, undo.rs
+  preferences.rs  ~/.config/tododay/preferences.json
+  i18n.rs         gettext, domain "tododay"
+src/gui/    tododay-gui         binary `tododay` (main.rs, ui.rs)
+src/cli/    tododay-cli         binary `tododay-cli` (clap)
+screenshots/                    README images
 ```
 
 ## Build and test
 
 ```bash
-cargo build --workspace
+meson setup _build && meson compile -C _build && meson test -C _build
 cargo test --workspace          # translation tests need de_DE/sv_SE locales and msgfmt
-cargo clippy --workspace
 cargo run -p tododay-gui -- --database /path/to/todos.md --language en
-./build_flatpak.sh              # Flatpak from the working tree
+flatpak-builder --user --install --force-clean _build build-aux/flatpak/io.github.woidboy.Tododay.yml
 ```
 
 ## UI conventions
@@ -75,6 +68,6 @@ Source strings are English and wrapped in `t()` / `tc()`. When adding a string, 
 
 ## Versioning
 
-Version lives in `Cargo.toml` (`[workspace.package]`) and `VERSION`. For a release, add a
-`<release>` entry at the top of `io.github.woidboy.Tododay.metainfo.xml` and tag `v<version>`;
-the release workflow builds a Flatpak bundle.
+The version lives in `meson.build` and `Cargo.toml` (`[workspace.package]`); keep them equal.
+For a release, add a `<release>` entry at the top of `data/io.github.woidboy.Tododay.metainfo.xml`.
+Every push builds an aarch64 Flatpak bundle (`.github/workflows/flatpak.yml`).
