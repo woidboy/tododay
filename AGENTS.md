@@ -70,4 +70,4 @@ Source strings are English and wrapped in `t()` / `tc()`. When adding a string, 
 
 The version lives in `meson.build` and `Cargo.toml` (`[workspace.package]`); keep them equal.
 For a release, add a `<release>` entry at the top of `data/io.github.woidboy.Tododay.metainfo.xml`.
-Every push builds an aarch64 Flatpak bundle (`.github/workflows/flatpak.yml`).
+Every push builds Flatpak bundles for x86_64 and aarch64 (`.github/workflows/flatpak.yml`).

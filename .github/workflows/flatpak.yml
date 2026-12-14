@@ -1,27 +1,35 @@
 name: Flatpak
 
 on:
-  # Every pushed branch gets a phone bundle (download it from the run's
-  # Artifacts).
+  # Every pushed branch gets bundles (download them from the run's Artifacts):
+  # tododay-x86_64.flatpak for the desktop, tododay-aarch64.flatpak for phones.
   push:
   workflow_dispatch:
 
 jobs:
   flatpak:
-    # Phones only: aarch64, built natively on GitHub's Arm runner.
-    name: Flatpak (aarch64)
+    name: Flatpak (${{ matrix.arch }})
     container:
       image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
       options: --privileged
-    runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Each architecture builds natively on its own runner (no emulation).
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
-          bundle: tododay-aarch64.flatpak
+          bundle: tododay-${{ matrix.arch }}.flatpak
           manifest-path: build-aux/flatpak/io.github.woidboy.Tododay.yml
-          cache-key: flatpak-builder-${{ github.sha }}
-          arch: aarch64
+          cache-key: flatpak-builder-${{ matrix.arch }}-${{ github.sha }}
+          arch: ${{ matrix.arch }}
 
   tests:
     name: Rust tests

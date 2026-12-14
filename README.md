@@ -67,10 +67,11 @@ flatpak-builder --user --install --force-clean _build build-aux/flatpak/io.githu
 flatpak run io.github.woidboy.Tododay
 ```
 
-**For a phone:** every push to GitHub builds an aarch64 bundle (Actions → the run →
-Artifacts → `tododay-aarch64.flatpak`). Copy it to the phone and install it with
-`flatpak install --user tododay-aarch64.flatpak`. You can also run the `flatpak-builder` command
-above on the phone itself.
+**Ready-made bundles:** every push to GitHub builds two bundles (Actions → the run →
+Artifacts): `tododay-x86_64.flatpak` for desktops and laptops, and `tododay-aarch64.flatpak` for
+phones such as the PinePhone or Librem 5. Install the one that matches the device with
+`flatpak install --user tododay-<arch>.flatpak`. An aarch64 bundle on an x86_64 desktop only
+runs through emulation and is very slow.
 
 After changing Rust dependencies (`Cargo.lock`), regenerate
 `build-aux/flatpak/cargo-sources.json` with
