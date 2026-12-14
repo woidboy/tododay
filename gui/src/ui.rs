@@ -58,6 +58,7 @@ struct RowContext {
     selected: HashSet<String>,
     compact: bool,
     myday: bool,
+    project_colors: Vec<(String, String)>,
 }
 
 /// Ein Auftrag der Hintergrund-Schreibwarteschlange (siehe `AppState::submit`).
@@ -603,6 +604,11 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
             margin-bottom: 4px;
         }
         .project-color-none { background-color: transparent; }
+        .color-dot {
+            min-width: 14px;
+            min-height: 14px;
+            border-radius: 7px;
+        }
         .view-switch-bar {
             padding: 6px 12px;
         }
@@ -3094,6 +3100,81 @@ impl AppState {
         remind_minutes_row.set_activatable_widget(Some(&remind_spin));
         general_group.add(&remind_minutes_row);
 
+        // --- Project colors ---
+        let projects: Vec<String> = {
+            let (canon_projects, _) = self.canonical_tag_maps();
+            let mut seen: HashMap<String, String> = HashMap::new();
+            for item in self.cached_items.borrow().iter() {
+                for project in item.projects.iter().filter(|p| !p.is_empty()) {
+                    seen.entry(colors::project_key(project))
+                        .or_insert_with(|| canonicalize_token(&canon_projects, project));
+                }
+            }
+            seen.into_values().collect()
+        };
+        if !projects.is_empty() {
+            let colors_group = adw::PreferencesGroup::builder()
+                .title(t("Project colors"))
+                .description(t("Every project gets a color automatically. Pick one to change it."))
+                .build();
+            general_page.add(&colors_group);
+
+            let mut projects = projects;
+            projects.sort_by_key(|p| p.to_lowercase());
+            for project in projects {
+                let auto = colors::default_color_index(&project);
+                let mut labels = vec![t("Automatic ({})").replace("{}", &t(colors::PALETTE[auto].name))];
+                labels.extend(colors::PALETTE.iter().map(|c| t(c.name)));
+                let label_refs: Vec<&str> = labels.iter().map(String::as_str).collect();
+                let model = gtk::StringList::new(&label_refs);
+
+                let key = colors::project_key(&project);
+                let pinned = self
+                    .preferences
+                    .borrow()
+                    .project_colors
+                    .get(&key)
+                    .and_then(|k| colors::index_for_key(k));
+                let row = adw::ComboRow::builder()
+                    .title(&project)
+                    .model(&model)
+                    .selected(pinned.map(|i| i as u32 + 1).unwrap_or(0))
+                    .build();
+                let dot = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+                dot.set_valign(gtk::Align::Center);
+                dot.add_css_class("color-dot");
+                dot.add_css_class(&format!(
+                    "project-color-{}",
+                    colors::PALETTE[pinned.unwrap_or(auto)].key
+                ));
+                row.add_prefix(&dot);
+
+                let state_color = Rc::clone(self);
+                row.connect_selected_notify(move |row| {
+                    let index = match row.selected() {
+                        0 => None,
+                        n => Some(n as usize - 1),
+                    };
+                    let shown = colors::PALETTE[index.unwrap_or(auto)].key;
+                    set_project_bar(&dot, &format!("project-color-{}", shown));
+                    {
+                        let mut prefs = state_color.preferences.borrow_mut();
+                        match index {
+                            Some(i) => {
+                                prefs.project_colors.insert(key.clone(), colors::PALETTE[i].key.to_string());
+                            }
+                            None => {
+                                prefs.project_colors.remove(&key);
+                            }
+                        }
+                    }
+                    state_color.persist_preferences();
+                    state_color.repopulate_store();
+                });
+                colors_group.add(&row);
+            }
+        }
+
         // --- About Page ---
         let about_page = adw::PreferencesPage::builder()
             .title(t("About"))
@@ -3670,12 +3751,24 @@ impl AppState {
             selected: self.selected_markers.borrow().clone(),
             compact: self.compact.get(),
             myday: self.myday_view(),
+            project_colors: {
+                let mut pinned: Vec<(String, String)> = self
+                    .preferences
+                    .borrow()
+                    .project_colors
+                    .iter()
+                    .map(|(k, v)| (k.clone(), v.clone()))
+                    .collect();
+                pinned.sort();
+                pinned
+            },
         };
         let previous = self.row_context.replace(Some(context.clone()));
         let full_rebuild = previous.as_ref().is_none_or(|prev| {
             prev.selection_mode != context.selection_mode
                 || prev.compact != context.compact
                 || prev.myday != context.myday
+                || prev.project_colors != context.project_colors
         });
 
         // Marker, deren Hervorhebung oder Auswahl sich geändert hat: deren
@@ -5169,6 +5262,45 @@ fn set_project_bar(bar: &gtk::Box, class: &str) {
 mod tests {
     use super::*;
     use reinschrift_core::parser::parse_line;
+
+    fn at(date: &str, time: &str) -> NaiveDateTime {
+        NaiveDateTime::parse_from_str(&format!("{date} {time}"), "%Y-%m-%d %H:%M").unwrap()
+    }
+
+    #[test]
+    fn friendly_due_uses_relative_words_and_hides_midnight() {
+        let today = NaiveDate::from_ymd_opt(2026, 12, 14).unwrap();
+        assert_eq!(friendly_due(at("2026-12-14", "00:00"), today), t("Today"));
+        assert_eq!(friendly_due(at("2026-12-15", "09:30"), today), format!("{} 09:30", t("Tomorrow")));
+        assert_eq!(friendly_due(at("2026-12-13", "00:00"), today), t("Yesterday"));
+        assert_eq!(friendly_due(at("9999-12-31", "00:00"), today), t("Sometimes"));
+        // Further away: a localized date without the time when it is midnight.
+        assert!(!friendly_due(at("2027-01-15", "00:00"), today).contains("00:00"));
+    }
+
+    #[test]
+    fn metadata_marks_overdue_in_red_and_colors_projects() {
+        let now = at("2026-12-14", "16:00");
+        let overdue = parse_line("- [ ] Pay rent +Home due:2026-12-12 ^r1", 0).unwrap();
+        let later = parse_line("- [ ] Pay rent +Home due:2026-12-14T18:00 ^r2", 0).unwrap();
+        let no_colors = HashMap::new();
+        let red = "foreground=\"#e01b24\"";
+        assert!(format_metadata(&overdue, &no_colors, now).contains(red));
+        assert!(!format_metadata(&later, &no_colors, now).contains(red));
+
+        let home = colors::project_color("Home", &no_colors).hex;
+        assert!(format_metadata(&later, &no_colors, now).contains(home));
+        let mut pinned = HashMap::new();
+        pinned.insert("home".to_string(), "purple".to_string());
+        assert!(format_metadata(&later, &pinned, now).contains("#9141ac"));
+    }
+
+    #[test]
+    fn metadata_escapes_markup() {
+        let item = parse_line("- [ ] Thing +R&D @<lab> ^m1", 0).unwrap();
+        let markup = format_metadata(&item, &HashMap::new(), at("2026-12-14", "10:00"));
+        assert!(pango::parse_markup(&markup, '\0').is_ok(), "{markup}");
+    }
 
     fn items(lines: &[&str]) -> Vec<TodoItem> {
         lines
