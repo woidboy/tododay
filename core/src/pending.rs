@@ -286,7 +286,7 @@ mod tests {
     }
 
     fn journal_path() -> PathBuf {
-        std::env::temp_dir().join(format!("reinschrift_journal_{}.json", generate_marker()))
+        std::env::temp_dir().join(format!("tododay_journal_{}.json", generate_marker()))
     }
 
     #[test]

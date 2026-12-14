@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: reinschrift\n"
-"Report-Msgid-Bugs-To: https://github.com/danst0/ReinschriftTodo/issues\n"
+"Project-Id-Version: tododay\n"
+"Report-Msgid-Bugs-To: https://github.com/woidboy/Tododay/issues\n"
 "POT-Creation-Date: 2026-06-07 12:00+0200\n"
 "Language: de\n"
 "Language-Team: German\n"
@@ -12,8 +12,8 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #. ehemaliger JSON-Schlüssel: app_title
-msgid "Reinschrift"
-msgstr "Reinschrift"
+msgid "Tododay"
+msgstr "Tododay"
 
 #. ehemaliger JSON-Schlüssel: settings
 msgid "Settings"
@@ -967,3 +967,57 @@ msgstr "Melde ein Problem oder schlage eine Idee vor – auf GitHub oder per E-M
 
 msgid "Report a problem or suggest an idea – on GitHub or by email:"
 msgstr "Melde ein Problem oder schlage eine Idee vor – auf GitHub oder per E-Mail:"
+
+msgid "All Tasks"
+msgstr "Alle Aufgaben"
+
+msgid "Yesterday"
+msgstr "Gestern"
+
+msgid "Project colors"
+msgstr "Projektfarben"
+
+msgid "Every project gets a color automatically. Pick one to change it."
+msgstr "Jedes Projekt bekommt automatisch eine Farbe. Wähle eine aus, um sie zu ändern."
+
+msgid "Automatic ({})"
+msgstr "Automatisch ({})"
+
+msgid "Blue"
+msgstr "Blau"
+
+msgid "Green"
+msgstr "Grün"
+
+msgid "Yellow"
+msgstr "Gelb"
+
+msgid "Orange"
+msgstr "Orange"
+
+msgid "Red"
+msgstr "Rot"
+
+msgid "Purple"
+msgstr "Lila"
+
+msgid "Pink"
+msgstr "Rosa"
+
+msgid "Teal"
+msgstr "Petrol"
+
+msgid "Brown"
+msgstr "Braun"
+
+msgid "Slate"
+msgstr "Schiefergrau"
+
+msgid "Based on"
+msgstr "Basiert auf"
+
+msgid "Report a problem or suggest an idea on GitHub:"
+msgstr "Melde ein Problem oder schlage eine Idee vor – auf GitHub:"
+
+msgid "Report a problem or suggest an idea on GitHub. Version and system details are filled in; nothing is sent until you send it yourself."
+msgstr "Melde ein Problem oder schlage eine Idee vor – auf GitHub. Version und Systemangaben sind schon eingetragen; verschickt wird erst, wenn du selbst absendest."

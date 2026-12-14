@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: reinschrift\n"
-"Report-Msgid-Bugs-To: https://github.com/danst0/ReinschriftTodo/issues\n"
+"Project-Id-Version: tododay\n"
+"Report-Msgid-Bugs-To: https://github.com/woidboy/Tododay/issues\n"
 "POT-Creation-Date: 2026-06-07 12:00+0200\n"
 "Language: ja\n"
 "Language-Team: Japanese\n"
@@ -12,7 +12,7 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 
 #. ehemaliger JSON-Schlüssel: app_title
-msgid "Reinschrift"
+msgid "Tododay"
 msgstr "ToDo データベース"
 
 #. ehemaliger JSON-Schlüssel: settings
@@ -967,3 +967,57 @@ msgstr "問題の報告やアイデアの提案は GitHub またはメールで�
 
 msgid "Report a problem or suggest an idea – on GitHub or by email:"
 msgstr "問題の報告やアイデアの提案は GitHub またはメールで:"
+
+msgid "All Tasks"
+msgstr "すべてのタスク"
+
+msgid "Yesterday"
+msgstr "昨日"
+
+msgid "Project colors"
+msgstr "プロジェクトの色"
+
+msgid "Every project gets a color automatically. Pick one to change it."
+msgstr "プロジェクトには自動的に色が付きます。変更するには色を選んでください。"
+
+msgid "Automatic ({})"
+msgstr "自動 ({})"
+
+msgid "Blue"
+msgstr "青"
+
+msgid "Green"
+msgstr "緑"
+
+msgid "Yellow"
+msgstr "黄"
+
+msgid "Orange"
+msgstr "オレンジ"
+
+msgid "Red"
+msgstr "赤"
+
+msgid "Purple"
+msgstr "紫"
+
+msgid "Pink"
+msgstr "ピンク"
+
+msgid "Teal"
+msgstr "ティール"
+
+msgid "Brown"
+msgstr "茶"
+
+msgid "Slate"
+msgstr "スレート"
+
+msgid "Based on"
+msgstr "ベース"
+
+msgid "Report a problem or suggest an idea on GitHub:"
+msgstr "GitHub で問題を報告したりアイデアを提案したりできます:"
+
+msgid "Report a problem or suggest an idea on GitHub. Version and system details are filled in; nothing is sent until you send it yourself."
+msgstr "GitHub で問題を報告したりアイデアを提案したりできます。バージョンとシステム情報は入力済みです。自分で送信するまで何も送られません。"

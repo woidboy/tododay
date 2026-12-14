@@ -192,7 +192,7 @@ pub fn find_line_by_marker(lines: &[String], marker: &str) -> Option<usize> {
 
 /// Locate the `^id` that identifies a todo: the last whitespace-delimited one.
 ///
-/// Returns its byte offset and the id itself. Reinschrift appends its marker at
+/// Returns its byte offset and the id itself. Tododay appends its marker at
 /// the end, so anything before it (Obsidian block links such as `^3pip9m`)
 /// belongs to the note, not to the todo.
 pub fn marker_match(text: &str) -> Option<(usize, String)> {

@@ -1,5 +1,5 @@
 use colored::Colorize;
-use reinschrift_core::TodoItem;
+use tododay_core::TodoItem;
 use chrono::{Local, NaiveDateTime};
 
 pub struct OutputContext {

@@ -1,5 +1,5 @@
 [package]
-name = "reinschrift-core"
+name = "tododay-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

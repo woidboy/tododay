@@ -804,7 +804,7 @@ pub(crate) mod tests {
     /// drain the undo stack.
     pub(crate) fn setup(content: &str) -> PathBuf {
         let path =
-            std::env::temp_dir().join(format!("reinschrift_todo_test_{}.md", generate_marker()));
+            std::env::temp_dir().join(format!("tododay_test_{}.md", generate_marker()));
         std::fs::write(&path, content).expect("write temp todo file");
         set_todo_path(path.clone());
         while pop_undo().is_some() {}

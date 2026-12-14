@@ -1,13 +1,13 @@
 use anyhow::{bail, Result};
 use chrono::{Duration, Local, NaiveDate, NaiveDateTime, NaiveTime};
-use reinschrift_core::{
+use tododay_core::{
     data, load_todos, toggle_todo, set_due_today, update_todo_details, delete_todo, add_todo,
     add_todo_full, get_backend_config,
     TodoItem, TodoKey, SortMode, sort_items, t, TodoFilter,
 };
-use reinschrift_core::{SearchMatch, SearchQuery};
-use reinschrift_core::feedback;
-use reinschrift_core::util::{canonical_casing_map, canonicalize_token};
+use tododay_core::{SearchMatch, SearchQuery};
+use tododay_core::feedback;
+use tododay_core::util::{canonical_casing_map, canonicalize_token};
 use std::io::{self, Write};
 
 /// Check if an error is a ConflictError and print a warning.
@@ -190,7 +190,7 @@ pub fn edit(
     match update_todo_details(&item) {
         Ok(()) => {
             ctx.success(&format!("Updated: {}", item.title));
-            ctx.info("(undo with: reinschrift undo)");
+            ctx.info("(undo with: tododay undo)");
             Ok(())
         }
         Err(err) => {
@@ -220,7 +220,7 @@ pub fn delete(ctx: &OutputContext, ids: &[String], force: bool) -> Result<()> {
         match delete_todo(&item) {
             Ok(()) => {
                 ctx.success(&format!("Deleted: {}", item.title));
-                ctx.info("(undo with: reinschrift undo)");
+                ctx.info("(undo with: tododay undo)");
             }
             Err(err) => {
                 if !check_conflict(ctx, &err) {
@@ -241,7 +241,7 @@ pub fn done(ctx: &OutputContext, ids: &[String]) -> Result<()> {
         match toggle_todo(&item.key, true) {
             Ok(()) => {
                 ctx.success(&format!("Completed: {}", item.title));
-                ctx.info("(undo with: reinschrift undo)");
+                ctx.info("(undo with: tododay undo)");
             }
             Err(err) => {
                 if !check_conflict(ctx, &err) {
@@ -262,7 +262,7 @@ pub fn undone(ctx: &OutputContext, ids: &[String]) -> Result<()> {
         match toggle_todo(&item.key, false) {
             Ok(()) => {
                 ctx.success(&format!("Reopened: {}", item.title));
-                ctx.info("(undo with: reinschrift undo)");
+                ctx.info("(undo with: tododay undo)");
             }
             Err(err) => {
                 if !check_conflict(ctx, &err) {
@@ -281,7 +281,7 @@ pub fn today(ctx: &OutputContext, id: &str) -> Result<()> {
     match set_due_today(&item.key, item.due) {
         Ok(new_due) => {
             ctx.success(&format!("Set due date to {}: {}", new_due.date(), item.title));
-            ctx.info("(undo with: reinschrift undo)");
+            ctx.info("(undo with: tododay undo)");
             Ok(())
         }
         Err(err) => {
@@ -304,7 +304,7 @@ pub fn tomorrow(ctx: &OutputContext, id: &str) -> Result<()> {
     match update_todo_details(&item) {
         Ok(()) => {
             ctx.success(&format!("Set due date to {}: {}", tomorrow, item.title));
-            ctx.info("(undo with: reinschrift undo)");
+            ctx.info("(undo with: tododay undo)");
             Ok(())
         }
         Err(err) => {
@@ -357,15 +357,12 @@ pub fn search(ctx: &OutputContext, query: &str, show_all: bool) -> Result<()> {
 pub fn feedback(ctx: &OutputContext) -> Result<()> {
     let info = feedback::system_info("CLI", &[]);
     let github = feedback::github_url(&info);
-    let email = feedback::mailto_url(&info);
     if ctx.json {
-        println!("{}", serde_json::json!({ "github": github, "email": email, "address": feedback::FEEDBACK_EMAIL }));
+        println!("{}", serde_json::json!({ "github": github }));
     } else {
-        println!("{}", t("Report a problem or suggest an idea – on GitHub or by email:"));
+        println!("{}", t("Report a problem or suggest an idea on GitHub:"));
         println!();
-        println!("  GitHub: {github}");
-        println!("  {}: {}", t("Email"), feedback::FEEDBACK_EMAIL);
-        println!("    {email}");
+        println!("  {github}");
     }
     Ok(())
 }

@@ -17,12 +17,12 @@ use gtk::pango;
 use gtk::prelude::*;
 
 use std::collections::{HashMap, HashSet, VecDeque};
-use reinschrift_core::colors;
-use reinschrift_core::feedback;
-use reinschrift_core::parser::parse_line;
-use reinschrift_core::util::{canonical_casing_map, canonicalize_token};
-use reinschrift_core::{data, TodoItem, SortMode, sort_items, t, tc, Preferences, load_preferences, write_preferences};
-use reinschrift_core::{DueRange, SearchMatch, SearchQuery, TodoFilter, NO_TAG};
+use tododay_core::colors;
+use tododay_core::feedback;
+use tododay_core::parser::parse_line;
+use tododay_core::util::{canonical_casing_map, canonicalize_token};
+use tododay_core::{data, TodoItem, SortMode, sort_items, t, tc, Preferences, load_preferences, write_preferences};
+use tododay_core::{DueRange, SearchMatch, SearchQuery, TodoFilter, NO_TAG};
 
 #[derive(Clone)]
 #[derive(PartialEq)]
@@ -110,7 +110,7 @@ thread_local! {
     /// Datei, statt sich gegenseitig ihre Einträge zu überschreiben.
     static JOURNAL: Rc<RefCell<data::Journal>> = Rc::new(RefCell::new(data::Journal::open({
         let mut path = glib::user_data_dir();
-        path.push("reinschrift_todo");
+        path.push("tododay");
         path.push("pending-writes.json");
         path
     })));
@@ -194,7 +194,7 @@ const DEFAULT_DUE_TIME: NaiveTime = NaiveTime::from_hms_opt(0, 0, 0).expect("mid
 /// Returns None if the directory cannot be prepared or the file cannot be created.
 fn ensure_default_database() -> Option<PathBuf> {
     let mut path = glib::user_data_dir();
-    path.push("reinschrift_todo");
+    path.push("tododay");
     if let Err(err) = fs::create_dir_all(&path) {
         eprintln!("failed to create data dir {}: {}", path.display(), err);
         return None;
@@ -655,7 +655,7 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
     }
     let window = adw::ApplicationWindow::builder()
         .application(app)
-        .title(t("Reinschrift"))
+        .title(t("Tododay"))
         .default_width(start_width)
         .default_height(start_height)
         .width_request(360)
@@ -668,7 +668,7 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
     // Titel darf schrumpfen: auf schmalen Fenstern (Issue #12) würde ein
     // nicht kürzbarer Titel die Kopfzeile über die Fensterbreite drücken.
     let title_label = gtk::Label::builder()
-        .label(t("Reinschrift"))
+        .label(t("Tododay"))
         .ellipsize(pango::EllipsizeMode::End)
         .build();
     let header = adw::HeaderBar::builder()
@@ -2795,8 +2795,8 @@ impl AppState {
     /// Tastenkürzel-Fenster (GtkShortcutsWindow), gruppiert nach Bereich.
     /// Mit gtk4 v4_12 gibt es noch keine programmatische Add-API
     /// (`add_section` kam erst mit 4.14), daher Aufbau über Builder-XML.
-    /// GitHub und E-Mail gleichrangig nebeneinander; beide öffnen nur
-    /// Browser bzw. Mailprogramm mit vorausgefülltem Text.
+    /// Opens a prefilled GitHub issue in the browser; nothing is sent
+    /// automatically.
     fn show_feedback_dialog(self: &Rc<Self>) {
         let Some(parent) = self.window.upgrade() else {
             self.show_error(&t("No window available"));
@@ -2806,16 +2806,14 @@ impl AppState {
         let dialog = AlertDialog::builder().modal(true).build();
         dialog.set_message(&t("Send Feedback"));
         dialog.set_detail(&t(
-            "Report a problem or suggest an idea – on GitHub or by email. \
+            "Report a problem or suggest an idea on GitHub. \
              Version and system details are filled in; nothing is sent until you send it yourself.",
         ));
-        dialog.set_buttons(&["GitHub", &t("Email"), &t("Cancel")]);
-        dialog.set_cancel_button(2);
+        dialog.set_buttons(&["GitHub", &t("Cancel")]);
+        dialog.set_cancel_button(1);
         dialog.choose(Some(&parent), gio::Cancellable::NONE, |result| {
-            match result {
-                Ok(0) => launch_uri(&feedback::github_url(&feedback_system_info())),
-                Ok(1) => launch_uri(&feedback::mailto_url(&feedback_system_info())),
-                _ => {}
+            if let Ok(0) = result {
+                launch_uri(&feedback::github_url(&feedback_system_info()));
             }
         });
     }
@@ -3193,12 +3191,12 @@ impl AppState {
         let banner_box = gtk::Box::new(gtk::Orientation::Vertical, 6);
         banner_box.set_halign(gtk::Align::Center);
         
-        let app_icon = gtk::Image::from_icon_name("me.dumke.Reinschrift");
+        let app_icon = gtk::Image::from_icon_name("io.github.woidboy.Tododay");
         app_icon.set_pixel_size(128);
         banner_box.append(&app_icon);
 
         let app_name = gtk::Label::builder()
-            .label("Reinschrift")
+            .label("Tododay")
             .css_classes(["title-1"])
             .build();
         banner_box.append(&app_name);
@@ -3218,36 +3216,36 @@ impl AppState {
 
         let dev_row = adw::ActionRow::builder()
             .title(t("Developer"))
-            .subtitle("Dr. Daniel Dumke")
+            .subtitle("woidboy")
             .build();
         info_group.add(&dev_row);
 
         let site_row = adw::ActionRow::builder()
             .title(t("Website"))
-            .subtitle("https://github.com/danst0/ReinschriftTodo")
+            .subtitle("https://github.com/woidboy/Tododay")
             .activatable(true)
             .build();
         site_row.connect_activated(|_| {
-            let launcher = gtk::FileLauncher::new(Some(&gio::File::for_uri("https://github.com/danst0/ReinschriftTodo")));
+            let launcher = gtk::FileLauncher::new(Some(&gio::File::for_uri("https://github.com/woidboy/Tododay")));
             launcher.launch(None::<&gtk::Window>, gio::Cancellable::NONE, |_| {});
         });
         info_group.add(&site_row);
 
         let github_row = adw::ActionRow::builder()
             .title(t("Feedback on GitHub"))
-            .subtitle("github.com/danst0/ReinschriftTodo/issues")
+            .subtitle("github.com/woidboy/Tododay/issues")
             .activatable(true)
             .build();
         github_row.connect_activated(|_| launch_uri(&feedback::github_url(&feedback_system_info())));
         info_group.add(&github_row);
 
-        let mail_row = adw::ActionRow::builder()
-            .title(t("Feedback by Email"))
-            .subtitle(feedback::FEEDBACK_EMAIL)
+        let origin_row = adw::ActionRow::builder()
+            .title(t("Based on"))
+            .subtitle("Reinschrift by Daniel Dumke")
             .activatable(true)
             .build();
-        mail_row.connect_activated(|_| launch_uri(&feedback::mailto_url(&feedback_system_info())));
-        info_group.add(&mail_row);
+        origin_row.connect_activated(|_| launch_uri("https://github.com/danst0/ReinschriftTodo"));
+        info_group.add(&origin_row);
 
         let license_row = adw::ActionRow::builder()
             .title(t("License"))
@@ -5261,7 +5259,7 @@ fn set_project_bar(bar: &gtk::Box, class: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use reinschrift_core::parser::parse_line;
+    use tododay_core::parser::parse_line;
 
     fn at(date: &str, time: &str) -> NaiveDateTime {
         NaiveDateTime::parse_from_str(&format!("{date} {time}"), "%Y-%m-%d %H:%M").unwrap()

@@ -5,10 +5,10 @@ use std::path::PathBuf;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
-use reinschrift_core::{data, i18n, load_preferences, set_todo_path, DueRange, TodoFilter};
+use tododay_core::{data, i18n, load_preferences, set_todo_path, DueRange, TodoFilter};
 
 #[derive(Parser)]
-#[command(name = "reinschrift")]
+#[command(name = "tododay-cli")]
 #[command(author, version, about = "A todo application with markdown storage")]
 struct Cli {
     /// Path to a markdown database, for this call only (overrides the saved

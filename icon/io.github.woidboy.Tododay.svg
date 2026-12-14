@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="hdr" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#62a0ea"/>
+      <stop offset="1" stop-color="#3584e4"/>
+    </linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#f6f5f4"/>
+    </linearGradient>
+    <clipPath id="pageclip">
+      <rect x="16" y="22" width="96" height="94" rx="14"/>
+    </clipPath>
+  </defs>
+  <!-- page thickness (GNOME style bottom edge) -->
+  <rect x="16" y="26" width="96" height="94" rx="14" fill="#c0bfbc"/>
+  <rect x="16" y="22" width="96" height="94" rx="14" fill="url(#page)"/>
+  <!-- header band -->
+  <g clip-path="url(#pageclip)">
+    <rect x="16" y="22" width="96" height="28" fill="url(#hdr)"/>
+    <rect x="16" y="49" width="96" height="2" fill="#1c71d8" opacity="0.35"/>
+  </g>
+  <!-- binder rings -->
+  <rect x="38" y="12" width="8" height="20" rx="4" fill="#5e5c64"/>
+  <rect x="82" y="12" width="8" height="20" rx="4" fill="#5e5c64"/>
+  <rect x="39.5" y="13.5" width="5" height="8" rx="2.5" fill="#9a9996"/>
+  <rect x="83.5" y="13.5" width="5" height="8" rx="2.5" fill="#9a9996"/>
+  <!-- small sun in the header: "today" -->
+  <g transform="translate(64 36)" fill="#ffffff">
+    <circle r="5.5"/>
+    <g stroke="#ffffff" stroke-width="2.4" stroke-linecap="round">
+      <line x1="0" y1="-9.5" x2="0" y2="-12"/>
+      <line x1="0" y1="9.5" x2="0" y2="12"/>
+      <line x1="-9.5" y1="0" x2="-12" y2="0"/>
+      <line x1="9.5" y1="0" x2="12" y2="0"/>
+      <line x1="-6.7" y1="-6.7" x2="-8.5" y2="-8.5"/>
+      <line x1="6.7" y1="-6.7" x2="8.5" y2="-8.5"/>
+      <line x1="-6.7" y1="6.7" x2="-8.5" y2="8.5"/>
+      <line x1="6.7" y1="6.7" x2="8.5" y2="8.5"/>
+    </g>
+  </g>
+  <!-- task 1: done -->
+  <rect x="26" y="58" width="5" height="14" rx="2.5" fill="#2ec27e"/>
+  <circle cx="43" cy="65" r="7" fill="#3584e4"/>
+  <path d="M39.3 65.2 l2.6 2.6 l5-5.4" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="55" y="62" width="36" height="6" rx="3" fill="#c0bfbc"/>
+  <!-- task 2 -->
+  <rect x="26" y="78" width="5" height="14" rx="2.5" fill="#e5a50a"/>
+  <circle cx="43" cy="85" r="6" fill="none" stroke="#9a9996" stroke-width="2"/>
+  <rect x="55" y="82" width="44" height="6" rx="3" fill="#77767b"/>
+  <!-- task 3 -->
+  <rect x="26" y="98" width="5" height="12" rx="2.5" fill="#e01b24"/>
+  <circle cx="43" cy="104" r="6" fill="none" stroke="#9a9996" stroke-width="2"/>
+  <rect x="55" y="101" width="30" height="6" rx="3" fill="#77767b"/>
+</svg>

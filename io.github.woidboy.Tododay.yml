@@ -1,0 +1,63 @@
+app-id: io.github.woidboy.Tododay
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: tododay
+# Keep the translations (~13 KB each) in the app instead of a partially
+# installed locale extension, so --language <lang> works for every language.
+separate-locales: false
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  # No network access and no home folder: the to-do file is opened through
+  # the file chooser portal (e.g. a file in your Nextcloud or Syncthing folder).
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/tododay/cargo
+modules:
+  - name: tododay
+    buildsystem: simple
+    build-commands:
+      - cargo build --release --offline --workspace
+      - install -D target/release/tododay /app/bin/tododay
+      - install -D target/release/tododay-cli /app/bin/tododay-cli
+      - |
+        for po in po/*.po; do
+          lang=$(basename "$po" .po)
+          install -d "/app/share/locale/$lang/LC_MESSAGES"
+          msgfmt -o "/app/share/locale/$lang/LC_MESSAGES/tododay.mo" "$po"
+        done
+      - install -D io.github.woidboy.Tododay.desktop /app/share/applications/io.github.woidboy.Tododay.desktop
+      - install -D io.github.woidboy.Tododay.metainfo.xml /app/share/metainfo/io.github.woidboy.Tododay.metainfo.xml
+      - install -D icon/io.github.woidboy.Tododay.svg /app/share/icons/hicolor/scalable/apps/io.github.woidboy.Tododay.svg
+      - install -D icon/io.github.woidboy.Tododay-symbolic.svg /app/share/icons/hicolor/symbolic/apps/io.github.woidboy.Tododay-symbolic.svg
+    sources:
+      # Local builds use the working tree. For Flathub, replace this with
+      #   - type: git
+      #     url: https://github.com/woidboy/Tododay.git
+      #     tag: v<version>
+      #     commit: <commit behind the tag>
+      - type: dir
+        path: .
+        skip:
+          - target
+          - build-dir
+          - repo
+          - .flatpak-builder
+      - generated-sources.json
+      - type: shell
+        commands:
+          - mkdir -p .cargo
+          - |
+            cat <<EOT > .cargo/config.toml
+            [source.crates-io]
+            replace-with = "vendored-sources"
+
+            [source.vendored-sources]
+            directory = "cargo/vendor"
+            EOT

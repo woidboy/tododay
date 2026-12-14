@@ -84,7 +84,7 @@ pub fn preferences_path() -> PathBuf {
             home.push(".config");
             home
         });
-    config_dir.join("reinschrift_todo").join("preferences.json")
+    config_dir.join("tododay").join("preferences.json")
 }
 
 fn dirs_path() -> PathBuf {

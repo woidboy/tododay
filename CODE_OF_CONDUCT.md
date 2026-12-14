@@ -8,4 +8,4 @@ kindness over conflict. This applies to issues, pull requests, and all other
 project spaces.
 
 Concerns about behavior in this project's spaces can be reported to the
-maintainer at <reinschrift@dumke.me>.
+maintainer through a private message on GitHub (@woidboy).

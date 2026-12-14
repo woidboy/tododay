@@ -8,7 +8,7 @@ dabei eine Übersetzung verloren ginge oder Platzhalter nicht zusammenpassen.
 Aufruf (aus dem Repo-Root):
     python3 po/convert.py
 
-Erzeugt: po/reinschrift.pot, po/{de,es,fr,ja,sv}.po, po/LINGUAS
+Erzeugt: po/tododay.pot, po/{de,es,fr,ja,sv}.po, po/LINGUAS
 """
 
 import json
@@ -59,8 +59,8 @@ def header(lang: str | None) -> str:
     lines = [
         'msgid ""',
         'msgstr ""',
-        '"Project-Id-Version: reinschrift\\n"',
-        '"Report-Msgid-Bugs-To: https://github.com/danst0/ReinschriftTodo/issues\\n"',
+        '"Project-Id-Version: tododay\\n"',
+        '"Report-Msgid-Bugs-To: https://github.com/woidboy/Tododay/issues\\n"',
         '"POT-Creation-Date: 2026-06-07 12:00+0200\\n"',
         '"PO-Revision-Date: 2026-06-07 12:00+0200\\n"',
         '"MIME-Version: 1.0\\n"',
@@ -145,7 +145,7 @@ def main() -> int:
     pot = [header(None)]
     for (ctx, msgid), e in entries.items():
         pot.append(entry_text(ctx, msgid, "", e["keys"]))
-    (PO_DIR / "reinschrift.pot").write_text("\n".join(pot), encoding="utf-8")
+    (PO_DIR / "tododay.pot").write_text("\n".join(pot), encoding="utf-8")
 
     for lang in TARGET_LANGS:
         po = [header(lang)]
@@ -161,7 +161,7 @@ def main() -> int:
     )
 
     n_entries = len(entries)
-    print(f"OK: {n_entries} Einträge -> reinschrift.pot + {len(TARGET_LANGS)} .po-Dateien")
+    print(f"OK: {n_entries} Einträge -> tododay.pot + {len(TARGET_LANGS)} .po-Dateien")
     return 0
 
 

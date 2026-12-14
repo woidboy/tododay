@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.woidboy.Tododay</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Tododay</name>
+  <summary>Plan your day from a plain Markdown to-do list</summary>
+  <description>
+    <p>
+      Tododay keeps your tasks in one ordinary Markdown file that any text editor can open.
+      Put the folder in Nextcloud, Syncthing or any other sync tool, and the same list is
+      on your phone and your computer. There is no account, database or cloud service.
+    </p>
+    <p>Features:</p>
+    <ul>
+      <li>My Day: pick the tasks you want to work on today</li>
+      <li>Projects (+project) and places (@place), each project with its own color</li>
+      <li>Due dates, recurring tasks, notes, search, filters and undo</li>
+      <li>Made for Linux phones and the desktop, adapting to the screen size</li>
+      <li>Watches the file and picks up changes from other devices right away</li>
+    </ul>
+    <p>Tododay is based on Reinschrift by Daniel Dumke.</p>
+  </description>
+  <launchable type="desktop-id">io.github.woidboy.Tododay.desktop</launchable>
+  <branding>
+    <color type="primary" scheme_preference="light">#99c1f1</color>
+    <color type="primary" scheme_preference="dark">#1a5fb4</color>
+  </branding>
+  <url type="homepage">https://github.com/woidboy/Tododay</url>
+  <url type="vcs-browser">https://github.com/woidboy/Tododay</url>
+  <url type="bugtracker">https://github.com/woidboy/Tododay/issues</url>
+  <developer id="io.github.woidboy">
+    <name>woidboy</name>
+  </developer>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+  <translation type="gettext">tododay</translation>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="0.1.0" date="2026-12-14">
+      <description>
+        <p>First release of Tododay, a fork of Reinschrift:</p>
+        <ul>
+          <li>Layout for Linux phones with My Day and All Tasks in a bottom bar</li>
+          <li>Colors for projects</li>
+          <li>Friendlier due dates such as Today, Tomorrow and weekday names</li>
+          <li>Local file only: sync it with Nextcloud, Syncthing or similar</li>
+          <li>Removed WebDAV, voice input and AI features</li>
+        </ul>
+      </description>
+    </release>
+  </releases>
+</component>

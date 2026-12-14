@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Tododay
+Comment=Plan your day from a plain Markdown to-do list
+Exec=tododay
+Icon=io.github.woidboy.Tododay
+Terminal=false
+Type=Application
+Categories=Office;GTK;GNOME;ProjectManagement;
+StartupNotify=true
+Keywords=todo;task;tasks;markdown;checklist;today;my day;plaintext;
+X-GNOME-UsesNotifications=true
+X-Purism-FormFactor=Workstation;Mobile;

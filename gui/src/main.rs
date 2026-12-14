@@ -3,9 +3,9 @@ mod ui;
 use anyhow::{bail, Context, Result};
 use adw::prelude::*;
 use gtk::glib;
-use reinschrift_core::{i18n, set_todo_path, t};
+use tododay_core::{i18n, set_todo_path, t};
 
-const APP_ID: &str = "me.dumke.Reinschrift";
+const APP_ID: &str = "io.github.woidboy.Tododay";
 
 fn main() -> Result<()> {
     let mut filtered_args: Vec<String> = std::env::args().collect();
@@ -26,7 +26,7 @@ fn main() -> Result<()> {
         }
     }
 
-    gtk::glib::set_application_name(&t("Reinschrift"));
+    gtk::glib::set_application_name(&t("Tododay"));
     adw::init().context(t("Could not initialize libadwaita"))?;
 
     let app = adw::Application::builder().application_id(APP_ID).build();

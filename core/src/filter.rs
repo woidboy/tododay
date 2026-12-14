@@ -1,5 +1,4 @@
-//! List filters shared by GUI and CLI (the webapp mirrors them in
-//! `webapp/app/services/filters.py`).
+//! List filters shared by GUI and CLI.
 //!
 //! A filter narrows the list by due date range, projects and places. The
 //! bounded ranges count from today and include overdue tasks: "within 7 days"

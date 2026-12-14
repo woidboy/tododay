@@ -936,51 +936,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7a2d987857b319362043e95f5353c0535c1f58eec5336fdfcf626430af7def58"
 
 [[package]]
-name = "reinschrift-cli"
-version = "1.2.4-dev.8"
-dependencies = [
- "anyhow",
- "chrono",
- "clap",
- "colored",
- "pretty_assertions",
- "reinschrift-core",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "reinschrift-core"
-version = "1.2.4-dev.8"
-dependencies = [
- "anyhow",
- "chrono",
- "gettext-rs",
- "once_cell",
- "pretty_assertions",
- "regex",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
-name = "reinschrift-gui"
-version = "1.2.4-dev.8"
-dependencies = [
- "anyhow",
- "chrono",
- "gio",
- "glib",
- "gtk4",
- "libadwaita",
- "reinschrift-core",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "rustc_version"
 version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1137,6 +1092,51 @@ dependencies = [
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "tododay-cli"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "clap",
+ "colored",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tododay-core",
+]
+
+[[package]]
+name = "tododay-core"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "gettext-rs",
+ "once_cell",
+ "pretty_assertions",
+ "regex",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "tododay-gui"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "gio",
+ "glib",
+ "gtk4",
+ "libadwaita",
+ "serde",
+ "serde_json",
+ "tododay-core",
 ]
 
 [[package]]

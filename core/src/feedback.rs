@@ -1,16 +1,13 @@
-//! "Feedback senden": GitHub-Issue und E-Mail als gleichwertige Wege.
+//! "Send feedback": a prefilled GitHub issue.
 //!
-//! Die App verschickt selbst nichts – sie baut nur Links, die Browser bzw.
-//! Mailprogramm mit vorausgefülltem Text öffnen. Am Ende des Texts stehen
-//! Version und System, damit Rückfragen danach entfallen. Mirror der URLs:
-//! `webapp/app/utils/feedback.py`.
+//! The app sends nothing itself – it only builds a link that opens the
+//! browser with prefilled text. Version and system details are appended.
 
 use std::env;
 use std::fs;
 use std::path::Path;
 
-pub const GITHUB_NEW_ISSUE_URL: &str = "https://github.com/danst0/ReinschriftTodo/issues/new";
-pub const FEEDBACK_EMAIL: &str = "reinschrift-feedback@dumke.me";
+pub const GITHUB_NEW_ISSUE_URL: &str = "https://github.com/woidboy/Tododay/issues/new";
 
 /// Systemangaben unter dem Feedback-Text, je eine Zeile `Name: Wert`.
 /// `client` ist z. B. "Desktop" oder "CLI"; `extra` hängt GUI-spezifische
@@ -18,7 +15,7 @@ pub const FEEDBACK_EMAIL: &str = "reinschrift-feedback@dumke.me";
 pub fn system_info(client: &str, extra: &[(&str, String)]) -> String {
     let install = if is_flatpak() { "Flatpak" } else { "native" };
     let mut lines = vec![
-        format!("Reinschrift: {}", env!("CARGO_PKG_VERSION")),
+        format!("Tododay: {}", env!("CARGO_PKG_VERSION")),
         format!("Client: {client} ({install})"),
     ];
     if let Some(os) = os_name() {
@@ -40,14 +37,6 @@ pub fn body(system_info: &str) -> String {
 
 pub fn github_url(system_info: &str) -> String {
     format!("{GITHUB_NEW_ISSUE_URL}?body={}", percent_encode(&body(system_info)))
-}
-
-pub fn mailto_url(system_info: &str) -> String {
-    format!(
-        "mailto:{FEEDBACK_EMAIL}?subject={}&body={}",
-        percent_encode("Reinschrift Feedback"),
-        percent_encode(&body(system_info)),
-    )
 }
 
 fn is_flatpak() -> bool {
@@ -98,19 +87,16 @@ mod tests {
 
     #[test]
     fn urls_carry_body_with_system_info() {
-        let info = "Reinschrift: 1.0.0\nClient: CLI (native)";
+        let info = "Tododay: 1.0.0\nClient: CLI (native)";
         let gh = github_url(info);
-        assert!(gh.starts_with("https://github.com/danst0/ReinschriftTodo/issues/new?body="));
+        assert!(gh.starts_with("https://github.com/woidboy/Tododay/issues/new?body="));
         assert!(gh.contains("Client%3A%20CLI%20%28native%29"));
-        let mail = mailto_url(info);
-        assert!(mail.starts_with("mailto:reinschrift-feedback@dumke.me?subject=Reinschrift%20Feedback&body="));
-        assert!(mail.contains("Reinschrift%3A%201.0.0"));
     }
 
     #[test]
     fn system_info_lists_version_client_and_extra() {
         let info = system_info("Desktop", &[("GTK", "4.20.1".to_string())]);
-        assert!(info.starts_with(&format!("Reinschrift: {}\n", env!("CARGO_PKG_VERSION"))));
+        assert!(info.starts_with(&format!("Tododay: {}\n", env!("CARGO_PKG_VERSION"))));
         assert!(info.contains("Client: Desktop ("));
         assert!(info.ends_with("GTK: 4.20.1"));
     }

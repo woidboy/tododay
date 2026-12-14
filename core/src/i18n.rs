@@ -1,4 +1,4 @@
-//! Internationalisierung über GNU gettext (Domain "reinschrift").
+//! Internationalisierung über GNU gettext (Domain "tododay").
 //!
 //! Die Quellsprache der Strings im Code ist Englisch (msgid). Übersetzungen
 //! liegen als .po-Dateien in po/ und werden als .mo-Kataloge geladen:
@@ -19,7 +19,7 @@ use gettextrs::{
     textdomain,
 };
 
-pub const GETTEXT_DOMAIN: &str = "reinschrift";
+pub const GETTEXT_DOMAIN: &str = "tododay";
 
 static INIT: OnceLock<()> = OnceLock::new();
 
@@ -38,7 +38,7 @@ fn has_catalog(dir: &Path) -> bool {
 /// Ermittelt das Verzeichnis mit den .mo-Katalogen.
 fn locale_dir() -> PathBuf {
     // Explizite Übersteuerung (z. B. für Tests oder ungewöhnliche Prefixe)
-    if let Ok(dir) = env::var("REINSCHRIFT_LOCALEDIR")
+    if let Ok(dir) = env::var("TODODAY_LOCALEDIR")
         && !dir.is_empty() {
             return PathBuf::from(dir);
         }
@@ -48,7 +48,7 @@ fn locale_dir() -> PathBuf {
         return PathBuf::from("/app/share/locale");
     }
 
-    // Installierte Binärdatei: <prefix>/bin/reinschrift -> <prefix>/share/locale
+    // Installierte Binärdatei: <prefix>/bin/tododay -> <prefix>/share/locale
     if let Ok(exe) = env::current_exe()
         && let Some(prefix) = exe.parent().and_then(|bin| bin.parent()) {
             let candidate = prefix.join("share").join("locale");
@@ -65,7 +65,7 @@ fn locale_dir() -> PathBuf {
     }
 
     // Entwicklungs-Fallback: build.rs kompiliert po/*.po nach OUT_DIR/locale
-    PathBuf::from(env!("REINSCHRIFT_DEV_LOCALEDIR"))
+    PathBuf::from(env!("TODODAY_DEV_LOCALEDIR"))
 }
 
 /// Aktiviert eine LC_MESSAGES-Locale, in der glibc $LANGUAGE auswertet.

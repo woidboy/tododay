@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: reinschrift\n"
-"Report-Msgid-Bugs-To: https://github.com/danst0/ReinschriftTodo/issues\n"
+"Project-Id-Version: tododay\n"
+"Report-Msgid-Bugs-To: https://github.com/woidboy/Tododay/issues\n"
 "POT-Creation-Date: 2026-06-07 12:00+0200\n"
 "Language: sv\n"
 "Language-Team: Swedish\n"
@@ -12,7 +12,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #. ehemaliger JSON-Schlüssel: app_title
-msgid "Reinschrift"
+msgid "Tododay"
 msgstr "Att göra-databas"
 
 #. ehemaliger JSON-Schlüssel: settings
@@ -967,3 +967,57 @@ msgstr "Rapportera ett problem eller föreslå en idé – på GitHub eller via 
 
 msgid "Report a problem or suggest an idea – on GitHub or by email:"
 msgstr "Rapportera ett problem eller föreslå en idé – på GitHub eller via e-post:"
+
+msgid "All Tasks"
+msgstr "Alla uppgifter"
+
+msgid "Yesterday"
+msgstr "Igår"
+
+msgid "Project colors"
+msgstr "Projektfärger"
+
+msgid "Every project gets a color automatically. Pick one to change it."
+msgstr "Varje projekt får automatiskt en färg. Välj en för att ändra den."
+
+msgid "Automatic ({})"
+msgstr "Automatisk ({})"
+
+msgid "Blue"
+msgstr "Blå"
+
+msgid "Green"
+msgstr "Grön"
+
+msgid "Yellow"
+msgstr "Gul"
+
+msgid "Orange"
+msgstr "Orange"
+
+msgid "Red"
+msgstr "Röd"
+
+msgid "Purple"
+msgstr "Lila"
+
+msgid "Pink"
+msgstr "Rosa"
+
+msgid "Teal"
+msgstr "Blågrön"
+
+msgid "Brown"
+msgstr "Brun"
+
+msgid "Slate"
+msgstr "Skiffergrå"
+
+msgid "Based on"
+msgstr "Baserad på"
+
+msgid "Report a problem or suggest an idea on GitHub:"
+msgstr "Rapportera ett problem eller föreslå en idé på GitHub:"
+
+msgid "Report a problem or suggest an idea on GitHub. Version and system details are filled in; nothing is sent until you send it yourself."
+msgstr "Rapportera ett problem eller föreslå en idé på GitHub. Version och systemuppgifter är redan ifyllda; inget skickas förrän du själv skickar det."

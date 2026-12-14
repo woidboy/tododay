@@ -1,5 +1,4 @@
-//! Text search over todos, shared by GUI and CLI (the webapp mirrors it in
-//! `webapp/app/services/search.py`).
+//! Text search over todos, shared by GUI and CLI.
 //!
 //! The title is stored without its tokens, so `+Security` or `@Computer` never
 //! show up in it. A query therefore works in two ways:

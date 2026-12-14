@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::process::Command;
 
 /// Kompiliert die Übersetzungskataloge (po/*.po) per msgfmt nach
-/// OUT_DIR/locale/<lang>/LC_MESSAGES/reinschrift.mo, damit Entwicklungs-
+/// OUT_DIR/locale/<lang>/LC_MESSAGES/tododay.mo, damit Entwicklungs-
 /// und Test-Läufe (cargo run / cargo test) ohne installierte .mo-Dateien
 /// funktionieren. Installierte Builds (Flatpak, Pakete) nutzen stattdessen
 /// <prefix>/share/locale — siehe core/src/i18n.rs.
@@ -14,7 +14,7 @@ fn main() {
     let locale_root = PathBuf::from(env::var("OUT_DIR").unwrap()).join("locale");
 
     println!(
-        "cargo:rustc-env=REINSCHRIFT_DEV_LOCALEDIR={}",
+        "cargo:rustc-env=TODODAY_DEV_LOCALEDIR={}",
         locale_root.display()
     );
     println!("cargo:rerun-if-changed={}", po_dir.display());
@@ -32,7 +32,7 @@ fn main() {
         let lang = path.file_stem().unwrap().to_string_lossy().to_string();
         let mo_dir = locale_root.join(&lang).join("LC_MESSAGES");
         fs::create_dir_all(&mo_dir).unwrap();
-        let mo = mo_dir.join("reinschrift.mo");
+        let mo = mo_dir.join("tododay.mo");
         let status = Command::new("msgfmt")
             .arg("--check")
             .arg("-o")
