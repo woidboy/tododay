@@ -18,8 +18,9 @@ database and no cloud service of its own.
 - **My Day**: pick the tasks you want to work on today. Due tasks are suggested.
 - **Project colors**: every `+project` gets its own color automatically; pin a different one in
   *Settings → Project colors*.
-- **Phone and desktop**: adapts to the screen (GTK 4 + libadwaita, GNOME 51). On a phone,
-  *My Day / All Tasks* and the add button sit in a bottom bar within thumb reach.
+- **Phone and desktop**: adapts to the screen (GTK 4 + libadwaita, GNOME 51). The
+  *My Day / All Tasks* switcher sits in the header bar on wide windows and moves to a bottom
+  bar on phones; sorting and filters live in one header button.
 - Places (`@place`), due dates with times, recurring tasks, notes, search, filters, sorting by
   project, place or date, multi-select and undo.
 - Friendly dates: *Today*, *Tomorrow 09:30*, *Friday*; overdue ones in red.

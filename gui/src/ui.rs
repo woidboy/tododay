@@ -604,21 +604,16 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
             margin-bottom: 4px;
         }
         .project-color-none { background-color: transparent; }
+        menubutton.filter-active > button {
+            color: @accent_color;
+            background-color: alpha(@accent_bg_color, 0.15);
+        }
         .color-dot {
             min-width: 14px;
             min-height: 14px;
             border-radius: 7px;
         }
-        .view-switch-bar {
-            padding: 6px 12px;
-        }
-        .view-switch-bar button {
-            min-height: 40px;
-        }
-        .view-switch-bar .add-fab {
-            min-width: 40px;
-            margin-left: 10px;
-        }"
+"
         .to_string()
         + &colors::PALETTE
             .iter()
@@ -692,6 +687,7 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
     // Hauptmenü (Hamburger): Einstellungen und Tastenkürzel-Fenster;
     // primary=true öffnet es zusätzlich per F10.
     let menu_model = gio::Menu::new();
+    menu_model.append(Some(&t("Select")), Some("app.select-tasks"));
     menu_model.append(Some(&t("Reload")), Some("app.reload"));
     menu_model.append(Some(&t("Settings")), Some("app.open-settings"));
     menu_model.append(Some(&t("Keyboard Shortcuts")), Some("app.shortcuts"));
@@ -722,6 +718,15 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
     search_btn.add_css_class("flat");
     set_a11y_label(&search_btn, &t("Search…"));
     header.pack_end(&search_btn);
+
+    // Sort and filter in one header button (instead of a row of dropdowns).
+    let options_btn = gtk::MenuButton::builder()
+        .icon_name("view-sort-descending-symbolic")
+        .tooltip_text(t("Sort and filter"))
+        .build();
+    options_btn.add_css_class("flat");
+    set_a11y_label(&options_btn, &t("Sort and filter"));
+    header.pack_end(&options_btn);
 
     let refresh_btn = gtk::Button::builder()
         .icon_name("view-refresh-symbolic")
@@ -835,52 +840,46 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
     add_btn.add_css_class("suggested-action");
     new_row.append(&add_btn);
 
-    // FlowBox statt Box: auf schmalen Bildschirmen (Issue #12) rutschen die
-    // Filter in die nächste Zeile, statt aus dem Fenster zu laufen.
-    let controls = gtk::FlowBox::builder()
-        .selection_mode(gtk::SelectionMode::None)
-        .max_children_per_line(4)
-        .min_children_per_line(1)
-        .row_spacing(6)
-        .column_spacing(12)
-        .margin_start(12)
-        .margin_end(12)
-        .margin_top(6)
-        .margin_bottom(6)
-        .build();
-
-    let sort_label = gtk::Label::builder()
-        .label(t("Sort by:"))
-        .xalign(0.0)
-        .build();
-    controls.append(&sort_label);
-
-    let sort_selector = gtk::DropDown::from_strings(&[&t("+ Topics"), &t("@ Locations"), &t("Date")]);
-    sort_selector.set_selected(state.sort_mode().to_index());
-    set_a11y_label(&sort_selector, &t("Sort by:"));
-    controls.append(&sort_selector);
-
-    let filter_button = gtk::MenuButton::builder()
-        .label(t("Filter"))
-        .tooltip_text(t("Filter"))
-        .valign(gtk::Align::Center)
-        .build();
-    set_a11y_label(&filter_button, &t("Filter"));
-    let filter_popover = gtk::Popover::new();
-    filter_button.set_popover(Some(&filter_popover));
-    // Neu aufbauen bei jedem Öffnen: die Projekt-/Ortsliste folgt der Datei.
-    filter_popover.connect_show(clone!(#[weak] state, move |popover| {
-        popover.set_child(Some(&build_filter_panel(&state)));
+    let options_popover = gtk::Popover::new();
+    options_btn.set_popover(Some(&options_popover));
+    // Rebuilt on every open: the project/place lists follow the file.
+    options_popover.connect_show(clone!(#[weak] state, move |popover| {
+        let panel = gtk::Box::new(gtk::Orientation::Vertical, 6);
+        panel.append(&build_sort_section(&state));
+        panel.append(&gtk::Separator::new(gtk::Orientation::Horizontal));
+        panel.append(&build_filter_panel(&state));
+        popover.set_child(Some(&panel));
     }));
-    controls.append(&filter_button);
-    state.filter_button.replace(Some(filter_button));
+    state.filter_button.replace(Some(options_btn.clone()));
     state.update_filter_button();
 
-    // "My Day | All Tasks": in the filter bar on wide windows, in a bottom
-    // bar (thumb reach) on phones — see the breakpoint below.
-    let top_view_switch = build_view_switch(&state, false);
-    top_view_switch.set_valign(gtk::Align::Center);
-    controls.append(&top_view_switch);
+    // "My Day | All Tasks" as GNOME view switcher: in the header bar on wide
+    // windows, as a bottom bar on phones (see the breakpoint below). The
+    // stack only provides the two pages; both views share one task list.
+    let view_stack = adw::ViewStack::new();
+    view_stack.add_titled_with_icon(
+        &gtk::Box::new(gtk::Orientation::Vertical, 0),
+        Some("myday"),
+        &t("My Day"),
+        "starred-symbolic",
+    );
+    view_stack.add_titled_with_icon(
+        &gtk::Box::new(gtk::Orientation::Vertical, 0),
+        Some("all"),
+        &t("All Tasks"),
+        "view-list-symbolic",
+    );
+    view_stack.set_visible_child_name(if state.myday_view() { "myday" } else { "all" });
+    view_stack.set_visible(false);
+    view_stack.connect_visible_child_name_notify(clone!(#[weak] state, move |stack| {
+        state.set_myday_view(stack.visible_child_name().as_deref() == Some("myday"));
+    }));
+    *state.view_stack.borrow_mut() = Some(view_stack.clone());
+    let view_switcher = adw::ViewSwitcher::builder()
+        .stack(&view_stack)
+        .policy(adw::ViewSwitcherPolicy::Wide)
+        .build();
+    header.set_title_widget(Some(&view_switcher));
 
     let add_column = gtk::Box::new(gtk::Orientation::Vertical, 0);
     add_column.append(&new_row);
@@ -979,7 +978,17 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
 
     select_btn.connect_toggled(clone!(#[weak] state, move |btn| {
         state.set_selection_mode(btn.is_active());
+        // On phones the button lives in the main menu and only shows in the
+        // header while selecting, so it can be switched off again.
+        if state.compact.get() {
+            btn.set_visible(btn.is_active());
+        }
     }));
+    let select_action = gio::SimpleAction::new("select-tasks", None);
+    select_action.connect_activate(clone!(#[weak] select_btn, move |_, _| {
+        select_btn.set_active(!select_btn.is_active());
+    }));
+    app.add_action(&select_action);
 
     bulk_complete_btn.connect_clicked(clone!(#[weak] state, move |_| {
         state.bulk_complete(true);
@@ -1012,7 +1021,6 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
 
     // Erzeuge das vertikale Content-Layout noch vor dem Einfügen der neuen Zeile
     let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    content.append(&controls);
     content.append(&search_revealer);
     content.append(&add_revealer);
     content.append(&selection_revealer);
@@ -1092,25 +1100,9 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
     toolbar_view.add_top_bar(&header);
     toolbar_view.set_content(Some(&content));
 
-    // Phone bottom bar: My Day / All Tasks plus a big "add" button.
-    let bottom_bar = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    bottom_bar.add_css_class("view-switch-bar");
-    let bottom_switch = build_view_switch(&state, true);
-    bottom_switch.set_hexpand(true);
-    bottom_bar.append(&bottom_switch);
-    let bottom_add_btn = gtk::Button::builder()
-        .icon_name("list-add-symbolic")
-        .tooltip_text(t("Add"))
-        .build();
-    bottom_add_btn.add_css_class("suggested-action");
-    bottom_add_btn.add_css_class("add-fab");
-    set_a11y_label(&bottom_add_btn, &t("Add"));
-    bottom_add_btn.connect_clicked(clone!(#[weak] add_task_btn, move |_| {
-        add_task_btn.set_active(!add_task_btn.is_active());
-    }));
-    bottom_bar.append(&bottom_add_btn);
-    toolbar_view.add_bottom_bar(&bottom_bar);
-    toolbar_view.set_reveal_bottom_bars(false);
+    let switcher_bar = adw::ViewSwitcherBar::builder().stack(&view_stack).build();
+    toolbar_view.add_bottom_bar(&switcher_bar);
+    content.append(&view_stack);
 
     window.set_content(Some(&toolbar_view));
 
@@ -1221,43 +1213,43 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
         adw::LengthUnit::Px,
     ));
     let state_apply = Rc::clone(&state);
-    let sort_label_apply = sort_label.clone();
     let bulk_apply = bulk_text_buttons.clone();
     let due_apply = bulk_due_btn.clone();
     let phone_apply = (
-        toolbar_view.clone(),
-        top_view_switch.clone(),
+        header.clone(),
+        switcher_bar.clone(),
+        view_switcher.clone(),
+        title_label.clone(),
         refresh_btn.clone(),
-        add_task_btn.clone(),
+        select_btn.clone(),
     );
     breakpoint.connect_apply(move |_| {
-        let (toolbar_view, top_switch, refresh_btn, add_btn) = &phone_apply;
-        toolbar_view.set_reveal_bottom_bars(true);
-        top_switch.set_visible(false);
+        let (header, switcher_bar, _, title_label, refresh_btn, select_btn) = &phone_apply;
+        select_btn.set_visible(select_btn.is_active());
+        header.set_title_widget(Some(title_label));
+        switcher_bar.set_reveal(true);
         refresh_btn.set_visible(false);
-        add_btn.set_visible(false);
         state_apply.set_compact(true);
-        sort_label_apply.set_visible(false);
         set_bulk_bar_compact(&bulk_apply, &due_apply, true);
     });
     let state_unapply = Rc::clone(&state);
-    let sort_label_unapply = sort_label.clone();
     let bulk_unapply = bulk_text_buttons.clone();
     let due_unapply = bulk_due_btn.clone();
     let phone_unapply = (
-        toolbar_view.clone(),
-        top_view_switch.clone(),
+        header.clone(),
+        switcher_bar.clone(),
+        view_switcher.clone(),
+        title_label.clone(),
         refresh_btn.clone(),
-        add_task_btn.clone(),
+        select_btn.clone(),
     );
     breakpoint.connect_unapply(move |_| {
-        let (toolbar_view, top_switch, refresh_btn, add_btn) = &phone_unapply;
-        toolbar_view.set_reveal_bottom_bars(false);
-        top_switch.set_visible(true);
+        let (header, switcher_bar, view_switcher, _, refresh_btn, select_btn) = &phone_unapply;
+        select_btn.set_visible(true);
+        header.set_title_widget(Some(view_switcher));
+        switcher_bar.set_reveal(false);
         refresh_btn.set_visible(true);
-        add_btn.set_visible(true);
         state_unapply.set_compact(false);
-        sort_label_unapply.set_visible(true);
         set_bulk_bar_compact(&bulk_unapply, &due_unapply, false);
     });
     window.add_breakpoint(breakpoint);
@@ -1294,11 +1286,6 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
 
     state.replay_journal();
 
-    sort_selector.connect_selected_notify(clone!(#[weak] state, move |dropdown| {
-        let mode = SortMode::from_index(dropdown.selected());
-        state.set_sort_mode(mode);
-    }));
-
     if let Err(err) = state.install_monitor() {
         state.show_error(&t("File monitoring not available: {}").replace("{}", &err.to_string()));
     }
@@ -1307,38 +1294,6 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
     state.schedule_reminder_check();
 
     Ok(())
-}
-
-/// A linked "My Day | All Tasks" pair. Several can exist (filter bar and
-/// phone bottom bar); `AppState::set_myday_view` keeps them in sync.
-fn build_view_switch(state: &Rc<AppState>, large: bool) -> gtk::Box {
-    let myday = gtk::ToggleButton::with_label(&t("My Day"));
-    let all = gtk::ToggleButton::with_label(&t("All Tasks"));
-    all.set_group(Some(&myday));
-    if state.myday_view() {
-        myday.set_active(true);
-    } else {
-        all.set_active(true);
-    }
-    myday.set_hexpand(large);
-    all.set_hexpand(large);
-    myday.connect_toggled(clone!(#[weak] state, move |btn| {
-        if btn.is_active() {
-            state.set_myday_view(true);
-        }
-    }));
-    all.connect_toggled(clone!(#[weak] state, move |btn| {
-        if btn.is_active() {
-            state.set_myday_view(false);
-        }
-    }));
-    state.view_switches.borrow_mut().push((myday.clone(), all.clone()));
-
-    let linked = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-    linked.add_css_class("linked");
-    linked.append(&myday);
-    linked.append(&all);
-    linked
 }
 
 /// Auswahlleiste im Kompaktmodus (Issue #12): Text-Buttons werden zu
@@ -2260,8 +2215,8 @@ struct AppState {
     selection_toggle: RefCell<Option<gtk::ToggleButton>>,
     /// Filter-Knopf in der Kopfzeile; sein Label zeigt die Zahl aktiver Filter.
     filter_button: RefCell<Option<gtk::MenuButton>>,
-    /// All "My Day | All Tasks" switches (see `build_view_switch`).
-    view_switches: RefCell<Vec<(gtk::ToggleButton, gtk::ToggleButton)>>,
+    /// Pages "myday" / "all" behind the view switcher (header and phone bar).
+    view_stack: RefCell<Option<adw::ViewStack>>,
     _debug_mode: bool,
 }
 
@@ -2311,7 +2266,7 @@ impl AppState {
             selection_count_label: RefCell::new(None),
             selection_toggle: RefCell::new(None),
             filter_button: RefCell::new(None),
-            view_switches: RefCell::new(Vec::new()),
+            view_stack: RefCell::new(None),
             last_fingerprint: RefCell::new(None),
             confirmed_items: RefCell::new(Vec::new()),
             write_queue: RefCell::new(VecDeque::new()),
@@ -3296,11 +3251,15 @@ impl AppState {
         };
         let count = self.filter().active_count();
         if count == 0 {
-            button.set_label(&t("Filter"));
-            button.remove_css_class("accent");
+            button.set_tooltip_text(Some(&t("Sort and filter")));
+            button.remove_css_class("filter-active");
         } else {
-            button.set_label(&t("Filter ({})").replace("{}", &count.to_string()));
-            button.add_css_class("accent");
+            button.set_tooltip_text(Some(&format!(
+                "{} · {}",
+                t("Sort and filter"),
+                t("Filter ({})").replace("{}", &count.to_string())
+            )));
+            button.add_css_class("filter-active");
         }
     }
 
@@ -3341,11 +3300,11 @@ impl AppState {
             prefs.myday_view = show;
         }
 
-        for (myday, all) in self.view_switches.borrow().iter() {
-            if show {
-                myday.set_active(true);
-            } else {
-                all.set_active(true);
+        let stack = self.view_stack.borrow().clone();
+        if let Some(stack) = stack {
+            let name = if show { "myday" } else { "all" };
+            if stack.visible_child_name().as_deref() != Some(name) {
+                stack.set_visible_child_name(name);
             }
         }
         self.persist_preferences();
@@ -4944,6 +4903,40 @@ fn due_range_label(range: DueRange) -> String {
 /// Inhalt des Filter-Popovers: Fälligkeitszeitraum, Projekte, Orte (als
 /// Häkchenlisten, mehrere wählbar). Jede
 /// Änderung wirkt sofort auf die Liste und wird in den Einstellungen gemerkt.
+/// "Sort by" radio choices at the top of the sort-and-filter popover.
+fn build_sort_section(state: &Rc<AppState>) -> gtk::Widget {
+    let section = gtk::Box::builder()
+        .orientation(gtk::Orientation::Vertical)
+        .spacing(2)
+        .margin_top(6)
+        .margin_start(6)
+        .margin_end(6)
+        .build();
+    let heading = gtk::Label::builder().label(t("Sort by")).xalign(0.0).build();
+    heading.add_css_class("heading");
+    heading.set_margin_bottom(4);
+    section.append(&heading);
+
+    let current = state.sort_mode().to_index();
+    let mut first: Option<gtk::CheckButton> = None;
+    for (index, label) in [t("+ Topics"), t("@ Locations"), t("Date")].into_iter().enumerate() {
+        let radio = gtk::CheckButton::with_label(&label);
+        if let Some(first) = &first {
+            radio.set_group(Some(first));
+        } else {
+            first = Some(radio.clone());
+        }
+        radio.set_active(index as u32 == current);
+        radio.connect_toggled(clone!(#[weak] state, move |radio| {
+            if radio.is_active() {
+                state.set_sort_mode(SortMode::from_index(index as u32));
+            }
+        }));
+        section.append(&radio);
+    }
+    section.upcast()
+}
+
 fn build_filter_panel(state: &Rc<AppState>) -> gtk::Widget {
     let filter = state.filter();
     let panel = gtk::Box::builder()

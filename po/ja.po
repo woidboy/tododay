@@ -1021,3 +1021,9 @@ msgstr "GitHub で問題を報告したりアイデアを提案したりでき�
 
 msgid "Report a problem or suggest an idea on GitHub. Version and system details are filled in; nothing is sent until you send it yourself."
 msgstr "GitHub で問題を報告したりアイデアを提案したりできます。バージョンとシステム情報は入力済みです。自分で送信するまで何も送られません。"
+
+msgid "Sort by"
+msgstr "並べ替え"
+
+msgid "Sort and filter"
+msgstr "並べ替えと絞り込み"

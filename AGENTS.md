@@ -52,12 +52,16 @@ cargo run -p tododay-gui -- --database /path/to/todos.md --language en
 
 ## UI conventions
 
-- Must work at **360 px** width (window minimum 360×294). One `adw::Breakpoint` at
-  `max-width: 480px` switches to the phone layout: `AppState::set_compact(true)`, bottom bar
-  with the My Day / All Tasks switch and add button, Reload and Add hidden from the header,
-  row quick actions folded into a menu.
-- My Day / All Tasks switches are built with `build_view_switch`; `AppState::set_myday_view`
-  keeps every instance in sync.
+- Must work at **360 px** width (window minimum 360×294) and on the desktop. One
+  `adw::Breakpoint` at `max-width: 480px` switches to the phone layout:
+  `AppState::set_compact(true)`, the view switcher moves from the header (`adw::ViewSwitcher`)
+  to an `adw::ViewSwitcherBar`, Reload and Select move into the main menu, and row quick
+  actions fold into a menu.
+- My Day / All Tasks are the pages "myday" / "all" of `AppState::view_stack` (pages are
+  empty; both views share one list). `AppState::set_myday_view` keeps the stack in sync.
+- Sorting and filtering live in one header `MenuButton` (`build_sort_section` +
+  `build_filter_panel`); it gets the `filter-active` class while a filter is set.
+- Stick to stock libadwaita widgets and Adwaita icons; no custom-styled buttons.
 - Row metadata is Pango markup from `format_metadata` (escape all user text).
   Project colors come from `tododay_core::colors`; rows get a `project-color-<key>` CSS class.
 - Changes to rows that do not change the task (colors, mode) must be part of `RowContext`

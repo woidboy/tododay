@@ -1021,3 +1021,9 @@ msgstr "Informa de un problema o sugiere una idea en GitHub:"
 
 msgid "Report a problem or suggest an idea on GitHub. Version and system details are filled in; nothing is sent until you send it yourself."
 msgstr "Informa de un problema o sugiere una idea en GitHub. La versión y los datos del sistema ya están rellenados; no se envía nada hasta que lo envíes tú."
+
+msgid "Sort by"
+msgstr "Ordenar por"
+
+msgid "Sort and filter"
+msgstr "Ordenar y filtrar"

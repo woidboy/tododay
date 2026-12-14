@@ -1018,3 +1018,9 @@ msgstr ""
 
 msgid "Report a problem or suggest an idea on GitHub. Version and system details are filled in; nothing is sent until you send it yourself."
 msgstr ""
+
+msgid "Sort by"
+msgstr ""
+
+msgid "Sort and filter"
+msgstr ""
