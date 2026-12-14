@@ -1,3 +1,4 @@
+pub mod colors;
 pub mod config;
 pub mod conflict;
 pub mod data;

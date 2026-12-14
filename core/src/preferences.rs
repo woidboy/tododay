@@ -39,6 +39,11 @@ pub struct Preferences {
     pub myday_view: bool,
     #[serde(default = "default_title_autocomplete_enabled")]
     pub title_autocomplete_enabled: bool,
+    /// Pinned project colors: project key (lowercase, see
+    /// `colors::project_key`) → palette key (`"blue"`, …). Projects not
+    /// listed get their automatic color.
+    #[serde(default)]
+    pub project_colors: std::collections::HashMap<String, String>,
     #[serde(default)]
     pub window_width: Option<i32>,
     #[serde(default)]

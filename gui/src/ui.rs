@@ -17,6 +17,7 @@ use gtk::pango;
 use gtk::prelude::*;
 
 use std::collections::{HashMap, HashSet, VecDeque};
+use reinschrift_core::colors;
 use reinschrift_core::feedback;
 use reinschrift_core::parser::parse_line;
 use reinschrift_core::util::{canonical_casing_map, canonicalize_token};
@@ -573,7 +574,7 @@ fn attach_title_autocomplete_with_duplicate(
 
 pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
     let provider = gtk::CssProvider::new();
-    provider.load_from_string(
+    provider.load_from_string(&(
         "@keyframes pulse {
             0% { opacity: 1.0; }
             50% { opacity: 0.3; }
@@ -589,7 +590,34 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
         .compact-touch {
             min-width: 44px;
             min-height: 44px;
-        }",
+        }
+        checkbutton.compact-touch {
+            min-width: 0;
+            min-height: 0;
+            padding: 10px 4px;
+        }
+        .project-bar {
+            min-width: 4px;
+            border-radius: 2px;
+            margin-top: 4px;
+            margin-bottom: 4px;
+        }
+        .project-color-none { background-color: transparent; }
+        .view-switch-bar {
+            padding: 6px 12px;
+        }
+        .view-switch-bar button {
+            min-height: 40px;
+        }
+        .view-switch-bar .add-fab {
+            min-width: 40px;
+            margin-left: 10px;
+        }"
+        .to_string()
+        + &colors::PALETTE
+            .iter()
+            .map(|c| format!(".project-color-{} {{ background-color: {}; }}\n", c.key, c.hex))
+            .collect::<String>()),
     );
     gtk::style_context_add_provider_for_display(
         &gdk::Display::default().expect("Could not connect to a display."),
@@ -624,6 +652,8 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
         .title(t("Reinschrift"))
         .default_width(start_width)
         .default_height(start_height)
+        .width_request(360)
+        .height_request(294)
         .build();
     if saved_prefs.window_maximized || small_screen {
         window.maximize();
@@ -656,6 +686,7 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
     // Hauptmenü (Hamburger): Einstellungen und Tastenkürzel-Fenster;
     // primary=true öffnet es zusätzlich per F10.
     let menu_model = gio::Menu::new();
+    menu_model.append(Some(&t("Reload")), Some("app.reload"));
     menu_model.append(Some(&t("Settings")), Some("app.open-settings"));
     menu_model.append(Some(&t("Keyboard Shortcuts")), Some("app.shortcuts"));
     menu_model.append(Some(&t("Send Feedback")), Some("app.feedback"));
@@ -839,13 +870,11 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
     state.filter_button.replace(Some(filter_button));
     state.update_filter_button();
 
-    let myday_filter = gtk::ToggleButton::builder()
-        .label(t("My Day"))
-        .tooltip_text(t("My Day"))
-        .build();
-    myday_filter.set_valign(gtk::Align::Center);
-    myday_filter.set_active(state.myday_view());
-    controls.append(&myday_filter);
+    // "My Day | All Tasks": in the filter bar on wide windows, in a bottom
+    // bar (thumb reach) on phones — see the breakpoint below.
+    let top_view_switch = build_view_switch(&state, false);
+    top_view_switch.set_valign(gtk::Align::Center);
+    controls.append(&top_view_switch);
 
     let add_column = gtk::Box::new(gtk::Orientation::Vertical, 0);
     add_column.append(&new_row);
@@ -1057,6 +1086,26 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
     toolbar_view.add_top_bar(&header);
     toolbar_view.set_content(Some(&content));
 
+    // Phone bottom bar: My Day / All Tasks plus a big "add" button.
+    let bottom_bar = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    bottom_bar.add_css_class("view-switch-bar");
+    let bottom_switch = build_view_switch(&state, true);
+    bottom_switch.set_hexpand(true);
+    bottom_bar.append(&bottom_switch);
+    let bottom_add_btn = gtk::Button::builder()
+        .icon_name("list-add-symbolic")
+        .tooltip_text(t("Add"))
+        .build();
+    bottom_add_btn.add_css_class("suggested-action");
+    bottom_add_btn.add_css_class("add-fab");
+    set_a11y_label(&bottom_add_btn, &t("Add"));
+    bottom_add_btn.connect_clicked(clone!(#[weak] add_task_btn, move |_| {
+        add_task_btn.set_active(!add_task_btn.is_active());
+    }));
+    bottom_bar.append(&bottom_add_btn);
+    toolbar_view.add_bottom_bar(&bottom_bar);
+    toolbar_view.set_reveal_bottom_bars(false);
+
     window.set_content(Some(&toolbar_view));
 
     // ESC-Taste zum Schließen der Revealer, ? für Hilfe, Ctrl+N/F für Aktionen
@@ -1169,7 +1218,18 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
     let sort_label_apply = sort_label.clone();
     let bulk_apply = bulk_text_buttons.clone();
     let due_apply = bulk_due_btn.clone();
+    let phone_apply = (
+        toolbar_view.clone(),
+        top_view_switch.clone(),
+        refresh_btn.clone(),
+        add_task_btn.clone(),
+    );
     breakpoint.connect_apply(move |_| {
+        let (toolbar_view, top_switch, refresh_btn, add_btn) = &phone_apply;
+        toolbar_view.set_reveal_bottom_bars(true);
+        top_switch.set_visible(false);
+        refresh_btn.set_visible(false);
+        add_btn.set_visible(false);
         state_apply.set_compact(true);
         sort_label_apply.set_visible(false);
         set_bulk_bar_compact(&bulk_apply, &due_apply, true);
@@ -1178,7 +1238,18 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
     let sort_label_unapply = sort_label.clone();
     let bulk_unapply = bulk_text_buttons.clone();
     let due_unapply = bulk_due_btn.clone();
+    let phone_unapply = (
+        toolbar_view.clone(),
+        top_view_switch.clone(),
+        refresh_btn.clone(),
+        add_task_btn.clone(),
+    );
     breakpoint.connect_unapply(move |_| {
+        let (toolbar_view, top_switch, refresh_btn, add_btn) = &phone_unapply;
+        toolbar_view.set_reveal_bottom_bars(false);
+        top_switch.set_visible(true);
+        refresh_btn.set_visible(true);
+        add_btn.set_visible(true);
         state_unapply.set_compact(false);
         sort_label_unapply.set_visible(true);
         set_bulk_bar_compact(&bulk_unapply, &due_unapply, false);
@@ -1222,10 +1293,6 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
         state.set_sort_mode(mode);
     }));
 
-    myday_filter.connect_toggled(clone!(#[weak] state, move |btn| {
-        state.set_myday_view(btn.is_active());
-    }));
-
     if let Err(err) = state.install_monitor() {
         state.show_error(&t("File monitoring not available: {}").replace("{}", &err.to_string()));
     }
@@ -1234,6 +1301,38 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
     state.schedule_reminder_check();
 
     Ok(())
+}
+
+/// A linked "My Day | All Tasks" pair. Several can exist (filter bar and
+/// phone bottom bar); `AppState::set_myday_view` keeps them in sync.
+fn build_view_switch(state: &Rc<AppState>, large: bool) -> gtk::Box {
+    let myday = gtk::ToggleButton::with_label(&t("My Day"));
+    let all = gtk::ToggleButton::with_label(&t("All Tasks"));
+    all.set_group(Some(&myday));
+    if state.myday_view() {
+        myday.set_active(true);
+    } else {
+        all.set_active(true);
+    }
+    myday.set_hexpand(large);
+    all.set_hexpand(large);
+    myday.connect_toggled(clone!(#[weak] state, move |btn| {
+        if btn.is_active() {
+            state.set_myday_view(true);
+        }
+    }));
+    all.connect_toggled(clone!(#[weak] state, move |btn| {
+        if btn.is_active() {
+            state.set_myday_view(false);
+        }
+    }));
+    state.view_switches.borrow_mut().push((myday.clone(), all.clone()));
+
+    let linked = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+    linked.add_css_class("linked");
+    linked.append(&myday);
+    linked.append(&all);
+    linked
 }
 
 /// Auswahlleiste im Kompaktmodus (Issue #12): Text-Buttons werden zu
@@ -1329,12 +1428,17 @@ fn create_list_view(state: &Rc<AppState>) -> gtk::ListView {
         stack.add_named(&header_box, Some("header"));
 
         // Todo row
-        let container = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+        let container = gtk::Box::new(gtk::Orientation::Horizontal, 10);
         container.set_homogeneous(false);
-        container.set_margin_start(12);
+        container.set_margin_start(8);
         container.set_margin_end(12);
         container.set_margin_top(6);
         container.set_margin_bottom(6);
+
+        // Project color bar (first project of the task)
+        let bar = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        bar.add_css_class("project-bar");
+        container.append(&bar);
 
         // Auswahl-Checkbox für den Mehrfachauswahl-Modus (nur dort sichtbar)
         let select_check = gtk::CheckButton::new();
@@ -1355,6 +1459,7 @@ fn create_list_view(state: &Rc<AppState>) -> gtk::ListView {
             .ellipsize(pango::EllipsizeMode::End)
             .wrap(true)
             .wrap_mode(pango::WrapMode::WordChar)
+            .lines(2)
             .build();
         title.add_css_class("title-4");
         column.append(&title);
@@ -1364,7 +1469,6 @@ fn create_list_view(state: &Rc<AppState>) -> gtk::ListView {
             .wrap(true)
             .wrap_mode(pango::WrapMode::WordChar)
             .build();
-        meta.add_css_class("dim-label");
         column.append(&meta);
 
         container.append(&column);
@@ -1458,8 +1562,11 @@ fn create_list_view(state: &Rc<AppState>) -> gtk::ListView {
         stack.add_named(&container, Some("item"));
 
         // Picker row: "Mein Tag" planen — [+]-Button plus Titel/Metadaten
-        let picker_box = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-        picker_box.set_margin_start(12);
+        let picker_box = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+        picker_box.set_margin_start(8);
+        let picker_bar = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        picker_bar.add_css_class("project-bar");
+        picker_box.append(&picker_bar);
         picker_box.set_margin_end(12);
         picker_box.set_margin_top(6);
         picker_box.set_margin_bottom(6);
@@ -1487,7 +1594,6 @@ fn create_list_view(state: &Rc<AppState>) -> gtk::ListView {
             .wrap(true)
             .wrap_mode(pango::WrapMode::WordChar)
             .build();
-        picker_meta.add_css_class("dim-label");
         picker_column.append(&picker_meta);
         picker_box.append(&picker_column);
 
@@ -1576,6 +1682,8 @@ fn create_list_view(state: &Rc<AppState>) -> gtk::ListView {
             list_item.set_data("todo-sometimes-btn", sometimes_btn.downgrade());
             list_item.set_data("picker-title", picker_title.downgrade());
             list_item.set_data("picker-meta", picker_meta.downgrade());
+            list_item.set_data("todo-bar", bar.downgrade());
+            list_item.set_data("picker-bar", picker_bar.downgrade());
         }
 
         // Auswahl-Checkbox: Marker in die Auswahl aufnehmen/entfernen
@@ -1844,6 +1952,10 @@ fn create_list_view(state: &Rc<AppState>) -> gtk::ListView {
         let highlight_marker = highlight_state
             .upgrade()
             .and_then(|s| s.recently_updated.borrow().clone());
+        let project_colors = highlight_state
+            .upgrade()
+            .map(|s| s.preferences.borrow().project_colors.clone())
+            .unwrap_or_default();
 
         match &*entry {
             ListEntry::Header(label) => {
@@ -1992,7 +2104,13 @@ fn create_list_view(state: &Rc<AppState>) -> gtk::ListView {
                     list_item.data::<glib::WeakRef<gtk::Label>>("todo-meta")
                 }
                     && let Some(meta_widget) = unsafe { meta_ref_ptr.as_ref() }.upgrade() {
-                        meta_widget.set_text(&format_metadata(todo));
+                        meta_widget.set_markup(&format_metadata(todo, &project_colors, Local::now().naive_local()));
+                    }
+                if let Some(bar_ref_ptr) = unsafe {
+                    list_item.data::<glib::WeakRef<gtk::Box>>("todo-bar")
+                }
+                    && let Some(bar) = unsafe { bar_ref_ptr.as_ref() }.upgrade() {
+                        set_project_bar(&bar, &project_bar_class(todo, &project_colors));
                     }
             }
             ListEntry::PickerItem(todo) => {
@@ -2010,7 +2128,13 @@ fn create_list_view(state: &Rc<AppState>) -> gtk::ListView {
                     list_item.data::<glib::WeakRef<gtk::Label>>("picker-meta")
                 }
                     && let Some(meta_widget) = unsafe { meta_ref_ptr.as_ref() }.upgrade() {
-                        meta_widget.set_text(&format_metadata(todo));
+                        meta_widget.set_markup(&format_metadata(todo, &project_colors, Local::now().naive_local()));
+                    }
+                if let Some(bar_ref_ptr) = unsafe {
+                    list_item.data::<glib::WeakRef<gtk::Box>>("picker-bar")
+                }
+                    && let Some(bar) = unsafe { bar_ref_ptr.as_ref() }.upgrade() {
+                        set_project_bar(&bar, &project_bar_class(todo, &project_colors));
                     }
             }
         }
@@ -2130,6 +2254,8 @@ struct AppState {
     selection_toggle: RefCell<Option<gtk::ToggleButton>>,
     /// Filter-Knopf in der Kopfzeile; sein Label zeigt die Zahl aktiver Filter.
     filter_button: RefCell<Option<gtk::MenuButton>>,
+    /// All "My Day | All Tasks" switches (see `build_view_switch`).
+    view_switches: RefCell<Vec<(gtk::ToggleButton, gtk::ToggleButton)>>,
     _debug_mode: bool,
 }
 
@@ -2179,6 +2305,7 @@ impl AppState {
             selection_count_label: RefCell::new(None),
             selection_toggle: RefCell::new(None),
             filter_button: RefCell::new(None),
+            view_switches: RefCell::new(Vec::new()),
             last_fingerprint: RefCell::new(None),
             confirmed_items: RefCell::new(Vec::new()),
             write_queue: RefCell::new(VecDeque::new()),
@@ -3135,6 +3262,13 @@ impl AppState {
             prefs.myday_view = show;
         }
 
+        for (myday, all) in self.view_switches.borrow().iter() {
+            if show {
+                myday.set_active(true);
+            } else {
+                all.set_active(true);
+            }
+        }
         self.persist_preferences();
         self.repopulate_store();
     }
@@ -4925,39 +5059,75 @@ fn normalize_token(raw: &str) -> Option<String> {
     }
 }
 
-fn format_metadata(item: &TodoItem) -> String {
+/// Friendly due label: "Today", "Tomorrow 09:30", "Fri, 19 Dec",
+/// "Someday". Midnight (the default due time) is not shown. Weekday and
+/// month names come from the system locale via GLib.
+fn friendly_due(due: NaiveDateTime, today: NaiveDate) -> String {
+    if due.date().year() == 9999 {
+        return t("Sometimes");
+    }
+    let date = due.date();
+    let days = (date - today).num_days();
+    let day = match days {
+        0 => t("Today"),
+        1 => t("Tomorrow"),
+        -1 => t("Yesterday"),
+        2..=6 => glib_date_format(date, "%A"),
+        _ if date.year() == today.year() => glib_date_format(date, "%a, %e %b"),
+        _ => glib_date_format(date, "%e %b %Y"),
+    };
+    let day = day.split_whitespace().collect::<Vec<_>>().join(" ");
+    if due.time() == DEFAULT_DUE_TIME {
+        day
+    } else {
+        format!("{} {}", day, due.format("%H:%M"))
+    }
+}
+
+fn glib_date_format(date: NaiveDate, fmt: &str) -> String {
+    glib::DateTime::from_local(date.year(), date.month() as i32, date.day() as i32, 12, 0, 0.0)
+        .ok()
+        .and_then(|dt| dt.format(fmt).ok())
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| date.format("%Y-%m-%d").to_string())
+}
+
+/// Pango markup for the second line of a task row: colored project dots,
+/// places, due date (red when overdue), recurrence and reference.
+fn format_metadata(
+    item: &TodoItem,
+    project_colors: &HashMap<String, String>,
+    now: NaiveDateTime,
+) -> String {
+    let esc = |s: &str| glib::markup_escape_text(s).to_string();
     let mut parts = Vec::new();
 
     let first_project_norm = item.projects.first().and_then(|p| normalize_token(p));
 
-    if !item.projects.is_empty() {
-        let projects_str = item.projects.iter()
-            .map(|p| format!("+{}", p))
-            .collect::<Vec<_>>()
-            .join(" ");
-        parts.push(projects_str);
+    for project in &item.projects {
+        let color = colors::project_color(project, project_colors);
+        parts.push(format!(
+            "<span foreground=\"{}\" alpha=\"100%\">●</span> {}",
+            color.hex,
+            esc(project)
+        ));
     }
-    if !item.contexts.is_empty() {
-        let contexts_str = item.contexts.iter()
-            .filter_map(|c| {
-                let ctx_norm = normalize_token(c);
-                if ctx_norm != first_project_norm {
-                    Some(format!("@{}", c))
-                } else {
-                    None
-                }
-            })
-            .collect::<Vec<_>>()
-            .join(" ");
-        if !contexts_str.is_empty() {
-            parts.push(contexts_str);
+    for context in &item.contexts {
+        if normalize_token(context) != first_project_norm {
+            parts.push(esc(&format!("@{}", context)));
         }
     }
     if let Some(due) = item.due {
-        if due.date().year() == 9999 {
-            parts.push(t("Sometimes"));
+        let label = esc(&friendly_due(due, now.date()));
+        let overdue = !item.done && due.date().year() != 9999 && if due.time() == DEFAULT_DUE_TIME {
+            due.date() < now.date()
         } else {
-            parts.push(t("Due: {}").replace("{}", &due.format("%Y-%m-%d %H:%M").to_string()));
+            due < now
+        };
+        if overdue {
+            parts.push(format!("<span foreground=\"#e01b24\" alpha=\"100%\">{}</span>", label));
+        } else {
+            parts.push(label);
         }
     }
     if let Some(rule) = &item.recurrence {
@@ -4967,13 +5137,32 @@ fn format_metadata(item: &TodoItem) -> String {
             "monthly" => t("Monthly"),
             _ => rule.clone(),
         };
-        parts.push(format!("↻ {}", label));
+        parts.push(esc(&format!("↻ {}", label)));
     }
     if let Some(reference) = &item.reference {
-        parts.push(format!("↗ {}", reference));
+        parts.push(esc(&format!("↗ {}", reference)));
     }
 
-    parts.join(" • ")
+    // Secondary text is dimmed like `.dim-label`; colored dots and the
+    // overdue date opt out with their own alpha.
+    format!("<span alpha=\"60%\">{}</span>", parts.join(" · "))
+}
+
+/// CSS class carrying a row's project color (empty bar without a project).
+fn project_bar_class(item: &TodoItem, project_colors: &HashMap<String, String>) -> String {
+    match item.projects.first() {
+        Some(project) => format!("project-color-{}", colors::project_color(project, project_colors).key),
+        None => "project-color-none".to_string(),
+    }
+}
+
+fn set_project_bar(bar: &gtk::Box, class: &str) {
+    for c in bar.css_classes() {
+        if c.starts_with("project-color-") {
+            bar.remove_css_class(&c);
+        }
+    }
+    bar.add_css_class(class);
 }
 
 #[cfg(test)]
