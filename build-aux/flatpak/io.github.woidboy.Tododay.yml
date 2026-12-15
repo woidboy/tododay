@@ -21,6 +21,8 @@ build-options:
   append-path: /usr/lib/sdk/rust-stable/bin
   env:
     CARGO_HOME: /run/build/tododay/cargo
+    # No Rust debug info: keeps the build directory small on CI runners.
+    CARGO_PROFILE_RELEASE_DEBUG: '0'
 
 modules:
   - name: tododay
