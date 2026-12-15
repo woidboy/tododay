@@ -11,10 +11,16 @@ jobs:
     name: Flatpak (${{ matrix.arch }})
     container:
       image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
-      # The runner's root file system is mounted at /host so the first step
-      # can free disk space: the GNOME 51 SDK plus the Rust extension and the
-      # Rust build need more room than a hosted runner has left by default.
-      options: --privileged -v /:/host
+      # Large preinstalled tools of the hosted runner are mounted into the
+      # container (and only those, the container's own file system stays
+      # untouched) so the first step can empty them: the GNOME 51 SDK, the
+      # Rust extension and the Rust build need more room than is left.
+      options: >-
+        --privileged
+        -v /usr/share/dotnet:/unused/dotnet
+        -v /usr/local/lib/android:/unused/android
+        -v /opt/ghc:/unused/ghc
+        -v /opt/hostedtoolcache:/unused/toolcache
     strategy:
       fail-fast: false
       matrix:
@@ -28,11 +34,9 @@ jobs:
     steps:
       - name: Free disk space
         run: |
-          df -h /host /__w
-          rm -rf /host/usr/share/dotnet /host/usr/local/lib/android /host/opt/ghc \
-                 /host/usr/local/.ghcup /host/opt/hostedtoolcache/CodeQL \
-                 /host/usr/local/share/boost /host/usr/local/julia* /host/usr/share/swift
-          df -h /host /__w
+          df -h /__w
+          find /unused -mindepth 2 -maxdepth 2 -exec rm -rf {} +
+          df -h /__w
       - uses: actions/checkout@v4
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
