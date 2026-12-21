@@ -108,10 +108,17 @@ tododay-cli done ^a1b2c3
 tododay-cli --help
 ```
 
-## Credits and license
+## Credits
+
+Tododay was developed with the help of
+[Claude](https://claude.ai), an AI assistant by [Anthropic](https://www.anthropic.com):
+from the fork and the phone layout to the project colors, the task window and the
+Flatpak packaging.
 
 Tododay is a fork of [Reinschrift](https://github.com/danst0/ReinschriftTodo) by Daniel Dumke.
-The fork keeps the plain-text format and My Day, drops WebDAV, voice input and AI features, and
+It keeps the plain-text format and My Day, drops WebDAV, voice input and AI features, and
 adds the phone layout and project colors.
 
-Licensed under the GNU General Public License v3.0 or later. See [COPYING](COPYING).
+## License
+
+GPL-3.0-or-later, the same as Reinschrift. See [COPYING](COPYING).
