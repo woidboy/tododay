@@ -37,7 +37,7 @@ jobs:
           df -h /__w
           find /unused -mindepth 2 -maxdepth 2 -exec rm -rf {} +
           df -h /__w
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
           bundle: tododay-${{ matrix.arch }}.flatpak
@@ -49,7 +49,7 @@ jobs:
     name: Rust tests
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libadwaita-1-dev gettext locales
       - run: sudo locale-gen de_DE.UTF-8 sv_SE.UTF-8
       - uses: dtolnay/rust-toolchain@stable
