@@ -1045,3 +1045,12 @@ msgstr "今日のタスクでフィルターに一致するものはありませ
 
 msgid "{} more hidden by the filter"
 msgstr "フィルターで {} 件を非表示"
+
+msgid "About Tododay"
+msgstr "Tododay について"
+
+msgid "Plan your day from a plain Markdown to-do list"
+msgstr "シンプルな Markdown の ToDo リストで一日を計画"
+
+msgid "Developed with the help of"
+msgstr "開発協力"

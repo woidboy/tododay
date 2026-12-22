@@ -1042,3 +1042,12 @@ msgstr ""
 
 msgid "{} more hidden by the filter"
 msgstr ""
+
+msgid "About Tododay"
+msgstr ""
+
+msgid "Plan your day from a plain Markdown to-do list"
+msgstr ""
+
+msgid "Developed with the help of"
+msgstr ""

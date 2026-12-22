@@ -214,6 +214,59 @@ fn set_a11y_label(widget: &impl IsA<gtk::Accessible>, label: &str) {
     widget.update_property(&[gtk::accessible::Property::Label(label)]);
 }
 
+/// The app's AppStream metadata, embedded so the About dialog shows the same
+/// release notes as software centers.
+const METAINFO: &str = include_str!("../../../data/io.github.woidboy.Tododay.metainfo.xml");
+
+/// Version and description markup (`<p>`, `<ul>`, `<li>`) of the newest
+/// `<release>` in an AppStream metainfo file.
+fn latest_release_notes(metainfo: &str) -> Option<(String, String)> {
+    let start = metainfo.find("<release ")?;
+    let release = &metainfo[start..];
+    let tag_end = release.find('>')?;
+    let version = release[..tag_end]
+        .split("version=\"")
+        .nth(1)?
+        .split('"')
+        .next()?
+        .to_string();
+    let body_start = release.find("<description>")? + "<description>".len();
+    let body_len = release[body_start..].find("</description>")?;
+    let notes = release[body_start..body_start + body_len].trim().to_string();
+    Some((version, notes))
+}
+
+/// GNOME About window, opened from the main menu ("About Tododay").
+fn show_about_dialog(parent: &adw::ApplicationWindow) {
+    let dialog = adw::AboutDialog::builder()
+        .application_icon("io.github.woidboy.Tododay")
+        .application_name("Tododay")
+        .version(env!("CARGO_PKG_VERSION"))
+        .comments(t("Plan your day from a plain Markdown to-do list"))
+        .developer_name("woidboy")
+        .developers(["woidboy https://github.com/woidboy"])
+        .website("https://github.com/woidboy/tododay")
+        .issue_url(feedback::github_url(&feedback_system_info()))
+        .license_type(gtk::License::Gpl30)
+        .copyright("© 2026 woidboy")
+        .debug_info(feedback_system_info())
+        .debug_info_filename("tododay-debug-info.txt")
+        .build();
+    if let Some((version, notes)) = latest_release_notes(METAINFO) {
+        dialog.set_release_notes_version(&version);
+        dialog.set_release_notes(&notes);
+    }
+    dialog.add_credit_section(
+        Some(&t("Based on")),
+        &["Reinschrift by Daniel Dumke https://github.com/danst0/ReinschriftTodo"],
+    );
+    dialog.add_acknowledgement_section(
+        Some(&t("Developed with the help of")),
+        &["Claude, an AI assistant by Anthropic https://claude.ai"],
+    );
+    dialog.present(Some(parent));
+}
+
 fn launch_uri(uri: &str) {
     gtk::UriLauncher::new(uri).launch(gtk::Window::NONE, gio::Cancellable::NONE, |_| {});
 }
@@ -757,6 +810,7 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
     menu_model.append(Some(&t("Settings")), Some("app.open-settings"));
     menu_model.append(Some(&t("Keyboard Shortcuts")), Some("app.shortcuts"));
     menu_model.append(Some(&t("Send Feedback")), Some("app.feedback"));
+    menu_model.append(Some(&t("About Tododay")), Some("app.about"));
 
     let menu_btn = gtk::MenuButton::builder()
         .icon_name("open-menu-symbolic")
@@ -1245,6 +1299,13 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
         state_for_feedback_action.show_feedback_dialog();
     });
     app.add_action(&feedback_action);
+
+    let about_action = gio::SimpleAction::new("about", None);
+    let window_for_about = window.clone();
+    about_action.connect_activate(move |_, _| {
+        show_about_dialog(&window_for_about);
+    });
+    app.add_action(&about_action);
 
     let close_action = gio::SimpleAction::new("close-window", None);
     let window_for_close = window.clone();
@@ -3217,86 +3278,6 @@ impl AppState {
                 colors_group.add(&row);
             }
         }
-
-        // --- About Page ---
-        let about_page = adw::PreferencesPage::builder()
-            .title(t("About"))
-            .icon_name("help-about-symbolic")
-            .build();
-        dialog.add(&about_page);
-
-        let about_group = adw::PreferencesGroup::builder()
-            .build();
-        about_page.add(&about_group);
-
-        let banner = adw::Bin::builder()
-            .margin_top(12)
-            .margin_bottom(12)
-            .build();
-        let banner_box = gtk::Box::new(gtk::Orientation::Vertical, 6);
-        banner_box.set_halign(gtk::Align::Center);
-        
-        let app_icon = gtk::Image::from_icon_name("io.github.woidboy.Tododay");
-        app_icon.set_pixel_size(128);
-        banner_box.append(&app_icon);
-
-        let app_name = gtk::Label::builder()
-            .label("Tododay")
-            .css_classes(["title-1"])
-            .build();
-        banner_box.append(&app_name);
-
-        let app_version = gtk::Label::builder()
-            .label(format!("{} {}", t("Version"), env!("CARGO_PKG_VERSION")))
-            .css_classes(["dim-label"])
-            .build();
-        banner_box.append(&app_version);
-
-        banner.set_child(Some(&banner_box));
-        about_group.add(&banner);
-
-        let info_group = adw::PreferencesGroup::builder()
-            .build();
-        about_page.add(&info_group);
-
-        let dev_row = adw::ActionRow::builder()
-            .title(t("Developer"))
-            .subtitle("woidboy")
-            .build();
-        info_group.add(&dev_row);
-
-        let site_row = adw::ActionRow::builder()
-            .title(t("Website"))
-            .subtitle("https://github.com/woidboy/tododay")
-            .activatable(true)
-            .build();
-        site_row.connect_activated(|_| {
-            let launcher = gtk::FileLauncher::new(Some(&gio::File::for_uri("https://github.com/woidboy/tododay")));
-            launcher.launch(None::<&gtk::Window>, gio::Cancellable::NONE, |_| {});
-        });
-        info_group.add(&site_row);
-
-        let github_row = adw::ActionRow::builder()
-            .title(t("Feedback on GitHub"))
-            .subtitle("github.com/woidboy/tododay/issues")
-            .activatable(true)
-            .build();
-        github_row.connect_activated(|_| launch_uri(&feedback::github_url(&feedback_system_info())));
-        info_group.add(&github_row);
-
-        let origin_row = adw::ActionRow::builder()
-            .title(t("Based on"))
-            .subtitle("Reinschrift by Daniel Dumke")
-            .activatable(true)
-            .build();
-        origin_row.connect_activated(|_| launch_uri("https://github.com/danst0/ReinschriftTodo"));
-        info_group.add(&origin_row);
-
-        let license_row = adw::ActionRow::builder()
-            .title(t("License"))
-            .subtitle("GPL-3.0-or-later")
-            .build();
-        info_group.add(&license_row);
 
         dialog.present();
     }
@@ -5512,6 +5493,14 @@ mod tests {
 
         let (all, none_hidden) = filter_planned(planned, &TodoFilter::default(), today);
         assert_eq!((all.len(), none_hidden), (3, 0));
+    }
+
+    #[test]
+    fn about_dialog_release_notes_match_the_app_version() {
+        let (version, notes) = latest_release_notes(METAINFO).expect("a <release> with a description");
+        assert_eq!(version, env!("CARGO_PKG_VERSION"), "metainfo and Cargo.toml disagree");
+        assert!(notes.starts_with("<p>") && notes.contains("<li>"), "{notes}");
+        assert!(!notes.contains("description>"));
     }
 
     #[test]

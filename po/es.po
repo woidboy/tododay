@@ -1045,3 +1045,12 @@ msgstr "Ninguna de las tareas de hoy coincide con el filtro."
 
 msgid "{} more hidden by the filter"
 msgstr "{} más ocultas por el filtro"
+
+msgid "About Tododay"
+msgstr "Acerca de Tododay"
+
+msgid "Plan your day from a plain Markdown to-do list"
+msgstr "Planifica tu día con una sencilla lista de tareas en Markdown"
+
+msgid "Developed with the help of"
+msgstr "Desarrollado con la ayuda de"

@@ -1045,3 +1045,12 @@ msgstr "Inga av dagens uppgifter matchar filtret."
 
 msgid "{} more hidden by the filter"
 msgstr "{} till dolda av filtret"
+
+msgid "About Tododay"
+msgstr "Om Tododay"
+
+msgid "Plan your day from a plain Markdown to-do list"
+msgstr "Planera din dag med en enkel att göra-lista i Markdown"
+
+msgid "Developed with the help of"
+msgstr "Utvecklad med hjälp av"
