@@ -1036,3 +1036,9 @@ msgstr ""
 
 msgid "Delete task"
 msgstr ""
+
+msgid "None of today's tasks match the filter."
+msgstr ""
+
+msgid "{} more hidden by the filter"
+msgstr ""

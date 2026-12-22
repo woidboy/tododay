@@ -1043,9 +1043,9 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
 
     select_btn.connect_toggled(clone!(#[weak] state, move |btn| {
         state.set_selection_mode(btn.is_active());
-        // On phones the button lives in the main menu and only shows in the
-        // header while selecting, so it can be switched off again.
-        if state.compact.get() {
+        // With a narrow header the button lives in the main menu and only
+        // shows in the header while selecting, so it can be switched off again.
+        if state.narrow_header.get() {
             btn.set_visible(btn.is_active());
         }
     }));
@@ -1272,52 +1272,59 @@ pub fn build_ui(app: &Application, debug_mode: bool) -> Result<()> {
         (bulk_assign_btn.clone(), "document-edit-symbolic", t("Assign")),
         (bulk_delete_btn.clone(), "user-trash-symbolic", t("Delete")),
     ];
-    let breakpoint = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
+    // Two widths: below ~640 sp the header no longer fits the view switcher
+    // and all buttons, so it switches to its narrow form (switcher in the
+    // bottom bar, Select and Reload in the main menu). Below 480 px the
+    // task rows switch to the phone layout as well. One handler sets the
+    // whole layout from the active breakpoint, so the order in which GTK
+    // swaps breakpoints doesn't matter.
+    let header_breakpoint = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
+        adw::BreakpointConditionLengthType::MaxWidth,
+        640.0,
+        adw::LengthUnit::Sp,
+    ));
+    let phone_breakpoint = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
         adw::BreakpointConditionLengthType::MaxWidth,
         480.0,
         adw::LengthUnit::Px,
     ));
-    let state_apply = Rc::clone(&state);
-    let bulk_apply = bulk_text_buttons.clone();
-    let due_apply = bulk_due_btn.clone();
-    let phone_apply = (
-        header.clone(),
-        switcher_bar.clone(),
-        view_switcher.clone(),
-        title_label.clone(),
-        refresh_btn.clone(),
-        select_btn.clone(),
-    );
-    breakpoint.connect_apply(move |_| {
-        let (header, switcher_bar, _, title_label, refresh_btn, select_btn) = &phone_apply;
-        select_btn.set_visible(select_btn.is_active());
-        header.set_title_widget(Some(title_label));
-        switcher_bar.set_reveal(true);
-        refresh_btn.set_visible(false);
-        state_apply.set_compact(true);
-        set_bulk_bar_compact(&bulk_apply, &due_apply, true);
-    });
-    let state_unapply = Rc::clone(&state);
-    let bulk_unapply = bulk_text_buttons.clone();
-    let due_unapply = bulk_due_btn.clone();
-    let phone_unapply = (
-        header.clone(),
-        switcher_bar.clone(),
-        view_switcher.clone(),
-        title_label.clone(),
-        refresh_btn.clone(),
-        select_btn.clone(),
-    );
-    breakpoint.connect_unapply(move |_| {
-        let (header, switcher_bar, view_switcher, _, refresh_btn, select_btn) = &phone_unapply;
-        select_btn.set_visible(true);
-        header.set_title_widget(Some(view_switcher));
-        switcher_bar.set_reveal(false);
-        refresh_btn.set_visible(true);
-        state_unapply.set_compact(false);
-        set_bulk_bar_compact(&bulk_unapply, &due_unapply, false);
-    });
-    window.add_breakpoint(breakpoint);
+    window.add_breakpoint(header_breakpoint.clone());
+    window.add_breakpoint(phone_breakpoint.clone());
+
+    let apply_layout = {
+        let state = Rc::clone(&state);
+        let bulk_buttons = bulk_text_buttons.clone();
+        let due_btn = bulk_due_btn.clone();
+        let header = header.clone();
+        let switcher_bar = switcher_bar.clone();
+        let view_switcher = view_switcher.clone();
+        let title_label = title_label.clone();
+        let refresh_btn = refresh_btn.clone();
+        let select_btn = select_btn.clone();
+        let phone_breakpoint = phone_breakpoint.clone();
+        let header_breakpoint = header_breakpoint.clone();
+        move |window: &adw::ApplicationWindow| {
+            let current = window.current_breakpoint();
+            let compact = current.as_ref() == Some(&phone_breakpoint);
+            let narrow = compact || current.as_ref() == Some(&header_breakpoint);
+
+            state.narrow_header.set(narrow);
+            if narrow {
+                header.set_title_widget(Some(&title_label));
+            } else {
+                header.set_title_widget(Some(&view_switcher));
+            }
+            switcher_bar.set_reveal(narrow);
+            refresh_btn.set_visible(!narrow);
+            select_btn.set_visible(!narrow || select_btn.is_active());
+
+            state.set_compact(compact);
+            // The selection bar's text buttons need ~520 px; GTK counts them
+            // even while the bar is hidden, so switch to icons early.
+            set_bulk_bar_compact(&bulk_buttons, &due_btn, narrow);
+        }
+    };
+    window.connect_current_breakpoint_notify(apply_layout);
 
     window.present();
 
@@ -2296,6 +2303,9 @@ struct AppState {
     filter_button: RefCell<Option<gtk::MenuButton>>,
     /// Pages "myday" / "all" behind the view switcher (header and phone bar).
     view_stack: RefCell<Option<adw::ViewStack>>,
+    /// Header in its narrow form (switcher at the bottom, Select/Reload in
+    /// the menu); true below ~640 sp, also when `compact` is true.
+    narrow_header: Cell<bool>,
     _debug_mode: bool,
 }
 
@@ -2346,6 +2356,7 @@ impl AppState {
             selection_toggle: RefCell::new(None),
             filter_button: RefCell::new(None),
             view_stack: RefCell::new(None),
+            narrow_header: Cell::new(false),
             last_fingerprint: RefCell::new(None),
             confirmed_items: RefCell::new(Vec::new()),
             write_queue: RefCell::new(VecDeque::new()),
@@ -3466,10 +3477,15 @@ impl AppState {
         let mode = *self.sort_mode.borrow();
         let (canon_projects, canon_contexts) = self.canonical_tag_maps();
 
+        let filter = self.filter();
         let (planned, rest): (Vec<TodoItem>, Vec<TodoItem>) =
             items.into_iter().partition(|todo| todo.myday == Some(today));
+        // The filter applies to today's tasks too, e.g. "what can I do @Office".
+        let (planned, hidden) = filter_planned(planned, &filter, today);
 
-        if planned.is_empty() {
+        if planned.is_empty() && hidden > 0 {
+            out.push(ListEntry::Header(t("None of today's tasks match the filter.")));
+        } else if planned.is_empty() {
             out.push(ListEntry::Header(t("Nothing planned yet — add tasks for today.")));
         } else {
             // Flache Liste ohne Themen-Header: aktive oben, erledigte darunter.
@@ -3484,9 +3500,13 @@ impl AppState {
                     out.push(ListEntry::Item(item));
                 }
             }
+            if hidden > 0 {
+                out.push(ListEntry::Header(
+                    t("{} more hidden by the filter").replace("{}", &hidden.to_string()),
+                ));
+            }
         }
 
-        let filter = self.filter();
         let (suggestions, other_open) = split_picker_candidates(rest, today, &filter);
 
         if suggestions.is_empty() && other_open.is_empty() {
@@ -5294,6 +5314,21 @@ fn is_due_by(todo: &TodoItem, today: NaiveDate) -> bool {
 /// Picker-Abschnitte "Vorschläge (fällig)" und "Weitere offene Aufgaben",
 /// fällige zuerst. Der Listenfilter wirkt hier nur auf den Picker — was
 /// bewusst für heute geplant wurde, bleibt in "Mein Tag" immer sichtbar.
+/// Today's planned tasks that pass the filter, plus how many it hides.
+fn filter_planned(
+    planned: Vec<TodoItem>,
+    filter: &TodoFilter,
+    today: NaiveDate,
+) -> (Vec<TodoItem>, usize) {
+    let total = planned.len();
+    let shown: Vec<TodoItem> = planned
+        .into_iter()
+        .filter(|todo| filter.matches(todo, today))
+        .collect();
+    let hidden = total - shown.len();
+    (shown, hidden)
+}
+
 fn split_picker_candidates(
     rest: Vec<TodoItem>,
     today: NaiveDate,
@@ -5459,6 +5494,24 @@ mod tests {
         let mut pinned = HashMap::new();
         pinned.insert("home".to_string(), "purple".to_string());
         assert!(format_metadata(&later, &pinned, now).contains("#9141ac"));
+    }
+
+    #[test]
+    fn myday_filter_keeps_only_matching_planned_tasks() {
+        let today = NaiveDate::from_ymd_opt(2026, 12, 22).unwrap();
+        let planned = vec![
+            parse_line("- [ ] Slides +Work @Office myday:2026-12-22 ^p1", 0).unwrap(),
+            parse_line("- [ ] Plants +Home @Home myday:2026-12-22 ^p2", 1).unwrap(),
+            parse_line("- [ ] Mail +Work @Office myday:2026-12-22 ^p3", 2).unwrap(),
+        ];
+        let mut filter = TodoFilter::default();
+        filter.contexts = vec!["Office".to_string()];
+        let (shown, hidden) = filter_planned(planned.clone(), &filter, today);
+        assert_eq!(shown.iter().map(|t| t.title.as_str()).collect::<Vec<_>>(), ["Slides", "Mail"]);
+        assert_eq!(hidden, 1);
+
+        let (all, none_hidden) = filter_planned(planned, &TodoFilter::default(), today);
+        assert_eq!((all.len(), none_hidden), (3, 0));
     }
 
     #[test]

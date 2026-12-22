@@ -1039,3 +1039,9 @@ msgstr "Hora"
 
 msgid "Delete task"
 msgstr "Eliminar tarea"
+
+msgid "None of today's tasks match the filter."
+msgstr "Ninguna de las tareas de hoy coincide con el filtro."
+
+msgid "{} more hidden by the filter"
+msgstr "{} más ocultas por el filtro"

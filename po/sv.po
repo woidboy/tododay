@@ -1039,3 +1039,9 @@ msgstr "Tid"
 
 msgid "Delete task"
 msgstr "Ta bort uppgift"
+
+msgid "None of today's tasks match the filter."
+msgstr "Inga av dagens uppgifter matchar filtret."
+
+msgid "{} more hidden by the filter"
+msgstr "{} till dolda av filtret"

@@ -1039,3 +1039,9 @@ msgstr "時刻"
 
 msgid "Delete task"
 msgstr "タスクを削除"
+
+msgid "None of today's tasks match the filter."
+msgstr "今日のタスクでフィルターに一致するものはありません。"
+
+msgid "{} more hidden by the filter"
+msgstr "フィルターで {} 件を非表示"
