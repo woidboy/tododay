@@ -3,6 +3,8 @@ name: Flatpak
 on:
   # Every pushed branch gets bundles (download them from the run's Artifacts):
   # tododay-x86_64.flatpak for the desktop, tododay-aarch64.flatpak for phones.
+  # Pushing a version tag such as v0.1.0 also publishes a GitHub release with
+  # both bundles (see the release job at the end).
   push:
   workflow_dispatch:
 
@@ -41,6 +43,7 @@ jobs:
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
           bundle: tododay-${{ matrix.arch }}.flatpak
+          artifact-name: tododay-${{ matrix.arch }}.flatpak
           manifest-path: build-aux/flatpak/io.github.woidboy.Tododay.yml
           cache-key: flatpak-builder-${{ matrix.arch }}-${{ github.sha }}
           arch: ${{ matrix.arch }}
@@ -54,3 +57,70 @@ jobs:
       - run: sudo locale-gen de_DE.UTF-8 sv_SE.UTF-8
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo test --locked --workspace
+
+  release:
+    name: GitHub release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [flatpak, tests]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check that all versions match the tag
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          meson=$(sed -n "s/^  version: '\(.*\)',$/\1/p" meson.build)
+          cargo=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
+          echo "tag: $version, meson.build: $meson, Cargo.toml: $cargo"
+          if [ "$version" != "$meson" ] || [ "$version" != "$cargo" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match meson.build ($meson) and Cargo.toml ($cargo)"
+            exit 1
+          fi
+          if ! grep -q "<release version=\"$version\"" data/io.github.woidboy.Tododay.metainfo.xml; then
+            echo "::error::No <release version=\"$version\"> entry in data/io.github.woidboy.Tododay.metainfo.xml"
+            exit 1
+          fi
+
+      - name: Release notes from the metainfo
+        run: |
+          python3 - "${GITHUB_REF_NAME#v}" > notes.md <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          version = sys.argv[1]
+          root = ET.parse("data/io.github.woidboy.Tododay.metainfo.xml").getroot()
+          release = root.find(f"releases/release[@version='{version}']")
+          for element in release.find("description"):
+              if element.tag == "p":
+                  print(" ".join(element.text.split()) + "\n")
+              elif element.tag in ("ul", "ol"):
+                  for item in element:
+                      print("- " + " ".join(item.text.split()))
+                  print()
+          print("## Install")
+          print()
+          print("Download the bundle for your device and install it with")
+          print("`flatpak install --user <file>`:")
+          print()
+          print("- `tododay-x86_64.flatpak`: desktops and laptops (Intel/AMD)")
+          print("- `tododay-aarch64.flatpak`: Linux phones (PinePhone, Librem 5, …) and other ARM devices")
+          PY
+          cat notes.md
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: tododay-*.flatpak
+          path: bundles
+          merge-multiple: true
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l bundles
+          gh release create "$GITHUB_REF_NAME" bundles/*.flatpak \
+            --verify-tag \
+            --title "Tododay ${GITHUB_REF_NAME#v}" \
+            --notes-file notes.md

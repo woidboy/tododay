@@ -57,14 +57,17 @@
   <translation type="gettext">tododay</translation>
   <content_rating type="oars-1.1" />
   <releases>
-    <release version="0.1.0" date="2026-12-14">
+    <release version="0.1.0" date="2026-12-22">
       <description>
-        <p>First release of Tododay, a fork of Reinschrift:</p>
+        <p>First release of Tododay, a fork of Reinschrift.</p>
         <ul>
-          <li>Layout for Linux phones with My Day and All Tasks in a bottom bar</li>
-          <li>Colors for projects</li>
+          <li>My Day: pick the tasks for today; filters by project, place or due date apply here too</li>
+          <li>Made for Linux phones and the desktop: My Day and All Tasks in the header or in a bottom bar</li>
+          <li>Colors for projects, adjustable in the settings</li>
+          <li>A new task window with calendar, recurrence, notes and a done switch</li>
+          <li>Compact task rows with small quick actions</li>
           <li>Friendlier due dates such as Today, Tomorrow and weekday names</li>
-          <li>Local file only: sync it with Nextcloud, Syncthing or similar</li>
+          <li>Works on a local file: sync it with Nextcloud, Syncthing or similar</li>
           <li>Removed WebDAV, voice input and AI features</li>
         </ul>
       </description>

@@ -66,8 +66,18 @@ flatpak-builder --user --install --force-clean _build build-aux/flatpak/io.githu
 Source strings are English and wrapped in `t()` / `tc()`. When adding a string, add it to
 `po/tododay.pot` and every `po/*.po` (check with `msgfmt -c`). See `po/README.md`.
 
-## Versioning
+## Versioning and releases
 
 The version lives in `meson.build` and `Cargo.toml` (`[workspace.package]`); keep them equal.
-For a release, add a `<release>` entry at the top of `data/io.github.woidboy.Tododay.metainfo.xml`.
 Every push builds Flatpak bundles for x86_64 and aarch64 (`.github/workflows/flatpak.yml`).
+
+To release version X.Y.Z:
+
+1. Set X.Y.Z in `meson.build` and `Cargo.toml` (run `cargo build` to update `Cargo.lock`).
+2. Add `<release version="X.Y.Z" date="YYYY-MM-DD">` with a description at the top of
+   `<releases>` in `data/io.github.woidboy.Tododay.metainfo.xml`. These notes become the
+   GitHub release notes.
+3. Commit, push, and wait for the run to pass.
+4. `git tag -a vX.Y.Z -m "Tododay X.Y.Z"` and `git push origin vX.Y.Z`. The release job checks
+   that tag, `meson.build`, `Cargo.toml` and the metainfo agree, then publishes the release
+   with both bundles.
